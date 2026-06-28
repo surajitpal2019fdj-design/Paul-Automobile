@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paul Automobile | Pro Tools</title>
+    <meta name="theme-color" content="#0b101e">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="entry-animations.css">
+    <link rel="stylesheet" href="premium-crm.css?v=20260618b">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <script src="pwa.js" defer></script>
+    <script src="entry-animations.js" defer></script>
+    <script src="premium-crm.js?v=20260618b" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="app-core.js"></script>
+    <style>
+        :root {
+            --primary: #00d2ff;
+            --accent: #f26522;
+            --green: #38ef7d;
+            --red: #ff416c;
+            --gold: #ffc107;
+            --panel: rgba(15, 23, 42, 0.72);
+            --border: rgba(255,255,255,0.12);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            background: #0b101e;
+            background-image: radial-gradient(circle at 20% 0%, rgba(0,210,255,0.16), transparent 45%), radial-gradient(circle at 100% 20%, rgba(242,101,34,0.12), transparent 34%);
+            color: #f8fafc;
+            display: flex;
+        }
+        .sidebar {
+            width: 260px;
+            height: 100vh;
+            position: fixed;
+            padding: 28px 18px;
+            background: rgba(9, 14, 28, 0.92);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .sidebar h2 { color: var(--primary); font-size: 20px; text-align: center; margin-bottom: 24px; }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            color: #cbd5e1;
+            text-decoration: none;
+            border-radius: 10px;
+            margin-bottom: 7px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .nav-link:hover, .nav-link.active { background: rgba(0,210,255,0.1); color: var(--primary); }
+        .main { margin-left: 260px; width: calc(100% - 260px); padding: 30px; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; }
+        .topbar h1 { font-size: 24px; }
+        .role-pill { border: 1px solid var(--border); border-radius: 999px; padding: 8px 12px; color: #cbd5e1; font-size: 12px; background: rgba(255,255,255,0.05); }
+        .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #dbeafe; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 12px; }
+        .tab-btn.active { background: var(--primary); color: #001018; }
+        .panel { display: none; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 20px; }
+        .panel.active { display: block; }
+        .panel h3 { color: var(--primary); margin-bottom: 16px; font-size: 18px; }
+        .grid { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+        label { display: block; color: #94a3b8; font-size: 11px; text-transform: uppercase; font-weight: 700; margin-bottom: 6px; }
+        input, select, textarea {
+            width: 100%;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,0.35);
+            color: #fff;
+            border-radius: 8px;
+            padding: 11px 12px;
+            outline: none;
+            font-family: inherit;
+        }
+        textarea { min-height: 70px; resize: vertical; }
+        .btn { border: none; border-radius: 8px; padding: 10px 13px; font-weight: 800; cursor: pointer; font-size: 12px; }
+        .btn-primary { background: var(--primary); color: #001018; }
+        .btn-green { background: var(--green); color: #001608; }
+        .btn-red { background: var(--red); color: white; }
+        .btn-gold { background: var(--gold); color: #111827; }
+        .btn-dark { background: #111827; color: white; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; min-width: 760px; }
+        .table-wrap { overflow-x: auto; }
+        th { text-align: left; color: var(--primary); font-size: 11px; text-transform: uppercase; padding: 12px; border-bottom: 1px solid var(--border); }
+        td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; vertical-align: top; }
+        .muted { color: #94a3b8; }
+        .money { color: var(--green); font-weight: 800; }
+        .danger { color: var(--red); font-weight: 800; }
+        .notice { padding: 14px; border: 1px solid rgba(255,193,7,0.3); color: #fde68a; background: rgba(255,193,7,0.08); border-radius: 10px; margin-bottom: 16px; }
+        .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .summary-card { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+        .summary-card span { color: #94a3b8; display: block; font-size: 11px; text-transform: uppercase; margin-bottom: 6px; }
+        .summary-card strong { font-size: 20px; color: #fff; }
+        .inline-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        @media (max-width: 900px) {
+            body { display: block; }
+            .sidebar { position: relative; width: 100%; height: auto; }
+            .main { margin-left: 0; width: 100%; padding: 18px; }
+            .grid, .summary-grid { grid-template-columns: 1fr; }
+            .topbar { align-items: flex-start; flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <h2>PAUL AUTOMOBILE</h2>
+        <a href="home.html" class="nav-link"><i class="material-icons-round">analytics</i>Dashboard</a>
+        <a href="billing.html" class="nav-link"><i class="material-icons-round">receipt_long</i>Create Invoice</a>
+        <a href="new_index.html" class="nav-link"><i class="material-icons-round">inventory</i>Inventory</a>
+        <a href="parts_finder.html" class="nav-link"><i class="material-icons-round">manage_search</i>Parts Finder</a>
+        <a href="key_customer.html" class="nav-link"><i class="material-icons-round">star</i>Key Customer</a>
+        <a href="pro_tools.html" class="nav-link active"><i class="material-icons-round">admin_panel_settings</i>Pro Tools</a>
+        <a onclick="AppCore.logout()" class="nav-link" style="margin-top:auto;color:var(--red);"><i class="material-icons-round">logout</i>Logout</a>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <div>
+                <h1>Pro Control Tools</h1>
+                <p class="muted">Payments, purchase, stock movement, backup, audit, and user roles.</p>
+            </div>
+            <div class="role-pill" id="rolePill">Checking login...</div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="payments">Payments & Dues</button>
+            <button class="tab-btn" data-tab="suppliers">Suppliers & Purchase</button>
+            <button class="tab-btn" data-tab="stock">Stock Ledger</button>
+            <button class="tab-btn" data-tab="duplicates">Duplicate Merge</button>
+            <button class="tab-btn" data-tab="gst">GST Report</button>
+            <button class="tab-btn" data-tab="po">Low Stock PO</button>
+            <button class="tab-btn" data-tab="backup">Backup & Restore</button>
+            <button class="tab-btn" data-tab="audit">Audit Log</button>
+            <button class="tab-btn" data-tab="users">Users & Roles</button>
+        </div>
+
+        <section id="payments" class="panel active">
+            <h3>Payment & Due Management</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Invoice</th><th>Customer</th><th>Total</th><th>Received</th><th>Due</th><th>Action</th></tr></thead>
+                    <tbody id="dueRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="suppliers" class="panel">
+            <h3>Supplier Master</h3>
+            <div class="grid">
+                <div><label>Supplier Name</label><input id="supplierName" placeholder="Supplier name"></div>
+                <div><label>Phone</label><input id="supplierPhone" placeholder="Phone"></div>
+                <div><label>GST / Code</label><input id="supplierCode" placeholder="GST or internal code"></div>
+                <div><label>Address</label><input id="supplierAddress" placeholder="Address"></div>
+            </div>
+            <button class="btn btn-primary" onclick="saveSupplier()">Save Supplier</button>
+
+            <h3 style="margin-top:28px;">Purchase Entry / Stock In</h3>
+            <div class="grid">
+                <div><label>Supplier</label><select id="purchaseSupplier"></select></div>
+                <div><label>Part Name</label><input id="purchasePartName" placeholder="Part name"></div>
+                <div><label>Part Number</label><input id="purchasePartNo" placeholder="Part number"></div>
+                <div><label>Vehicle Model</label><input id="purchaseModel" placeholder="Model"></div>
+                <div><label>Rack Location</label><input id="purchaseLoc" placeholder="Rack"></div>
+                <div><label>Qty In</label><input id="purchaseQty" type="number" placeholder="Qty"></div>
+                <div><label>Buying Price</label><input id="purchaseBuy" type="number" placeholder="Buying price"></div>
+                <div><label>Selling Price (GST Included)</label><input id="purchaseSell" type="number" placeholder="Bill price"></div>
+            </div>
+            <button class="btn btn-green" onclick="recordPurchase()">Record Purchase & Update Stock</button>
+            <div class="table-wrap" style="margin-top:20px;">
+                <table>
+                    <thead><tr><th>Supplier</th><th>Phone</th><th>Code</th><th>Address</th></tr></thead>
+                    <tbody id="supplierRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="stock" class="panel">
+            <h3>Stock In / Out Ledger</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Date</th><th>Type</th><th>Part</th><th>In</th><th>Out</th><th>Before</th><th>After</th><th>Source</th></tr></thead>
+                    <tbody id="stockRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="duplicates" class="panel">
+            <h3>Duplicate Part Merge Assistant</h3>
+            <div class="notice">This detects same part number or very similar part name. Merge is owner/admin only and keeps one primary item while adding total stock into it.</div>
+            <button class="btn btn-primary" onclick="scanDuplicates()">Scan Duplicates</button>
+            <div class="table-wrap" style="margin-top:16px;">
+                <table>
+                    <thead><tr><th>Reason</th><th>Possible Duplicates</th><th>Total Qty</th><th>Keep Primary</th><th>Action</th></tr></thead>
+                    <tbody id="duplicateRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="gst" class="panel">
+            <h3>GST Purchase / Sales Report</h3>
+            <div class="grid">
+                <div><label>Report Month</label><input type="month" id="gstMonth"></div>
+                <div><label>GST Rate</label><input type="number" id="gstRate" value="18"></div>
+                <div style="align-self:end;"><button class="btn btn-primary" onclick="generateGSTReport()">Generate Report</button></div>
+                <div style="align-self:end;"><button class="btn btn-green" onclick="exportGSTReport()">Export CSV</button></div>
+            </div>
+            <div class="summary-grid">
+                <div class="summary-card"><span>Sales Taxable</span><strong id="gstSalesTaxable">0.00</strong></div>
+                <div class="summary-card"><span>Output GST</span><strong id="gstOutput">0.00</strong></div>
+                <div class="summary-card"><span>Input GST</span><strong id="gstInput">0.00</strong></div>
+                <div class="summary-card"><span>Net Payable</span><strong id="gstNet">0.00</strong></div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Party</th><th>Taxable</th><th>GST</th><th>Total</th></tr></thead>
+                    <tbody id="gstRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="po" class="panel">
+            <h3>Low-Stock Auto Purchase Order Draft</h3>
+            <div class="grid">
+                <div><label>Supplier</label><select id="poSupplier"></select></div>
+                <div><label>Minimum Stock</label><input type="number" id="poMinStock" value="3"></div>
+                <div><label>Cover Days</label><input type="number" id="poCoverDays" value="21"></div>
+                <div style="align-self:end;"><button class="btn btn-primary" onclick="draftLowStockPO()">Create Draft</button></div>
+            </div>
+            <div class="inline-actions" style="margin-bottom:14px;">
+                <button class="btn btn-green" onclick="savePurchaseOrderDraft()">Save Draft</button>
+                <button class="btn btn-gold" onclick="exportPurchaseOrderDraft()">Export CSV</button>
+                <button class="btn btn-dark" onclick="sharePurchaseOrderWhatsApp()">WhatsApp Supplier</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Part</th><th>Part No.</th><th>Current Qty</th><th>Daily Use</th><th>Days Left</th><th>Order Qty</th><th>Reason</th></tr></thead>
+                    <tbody id="poRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="backup" class="panel">
+            <h3>Backup & Restore</h3>
+            <div id="backupNotice" class="notice">Only owner login can restore backups. Export is also restricted to owner in this build.</div>
+            <button class="btn btn-primary" onclick="exportBackup()">Download Full Backup JSON</button>
+            <input type="file" id="restoreFile" accept="application/json" style="margin-top:16px;">
+            <button class="btn btn-red" onclick="restoreBackup()" style="margin-top:10px;">Restore Selected Backup</button>
+        </section>
+
+        <section id="audit" class="panel">
+            <h3>Audit Log</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Date</th><th>User</th><th>Role</th><th>Action</th><th>Details</th></tr></thead>
+                    <tbody id="auditRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="users" class="panel">
+            <h3>Users & Roles</h3>
+            <div class="grid">
+                <div><label>Username</label><input id="userUsername" placeholder="staff username"></div>
+                <div><label>Display Name</label><input id="userDisplay" placeholder="Display name"></div>
+                <div><label>Role</label><select id="userRole"></select></div>
+                <div><label>Password</label><input id="userPassword" type="password" placeholder="New password"></div>
+            </div>
+            <button class="btn btn-primary" onclick="saveUser()">Save User</button>
+            <div class="table-wrap" style="margin-top:20px;">
+                <table>
+                    <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody id="userRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        firebase.initializeApp(AppCore.firebaseConfig);
+        const db = firebase.database();
+        AppCore.requireAuth(["owner", "manager", "billing", "store"]);
+        AppCore.requireFeature(db, "proTools");
+        AppCore.applySettingsToNav(db);
+
+        let salesData = {};
+        let supplierData = {};
+        let userData = {};
+        let inventoryData = {};
+        let purchaseData = {};
+        let stockLedgerData = {};
+        let systemSettings = AppCore.normalizeSettings({});
+        let duplicateGroups = [];
+        let gstReportRows = [];
+        let poDraftRows = [];
+
+        const session = AppCore.getSession();
+        document.getElementById("rolePill").innerText = `${session.displayName || session.username} | ${session.role.toUpperCase()} | Offline queue: ${AppCore.getQueue().length}`;
+
+        function openToolTab(tabName, updateHash = true) {
+            const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+            const panel = document.getElementById(tabName);
+            if (!btn || !panel || btn.style.display === "none") return;
+            document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+            document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+            btn.classList.add("active");
+            panel.classList.add("active");
+            if (updateHash && location.hash.slice(1) !== tabName) history.replaceState(null, "", `#${tabName}`);
+        }
+
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+            btn.addEventListener("click", () => openToolTab(btn.dataset.tab));
+        });
+
+        window.addEventListener("hashchange", () => openToolTab(location.hash.slice(1), false));
+
+        Object.keys(AppCore.roles).forEach((role) => {
+            const option = document.createElement("option");
+            option.value = role;
+            option.textContent = AppCore.roles[role].label;
+            document.getElementById("userRole").appendChild(option);
+        });
+
+        function fmtDate(ts) {
+            return ts ? new Date(ts).toLocaleString("en-IN") : "-";
+        }
+
+        function deny(permission) {
+            if (AppCore.hasPermission(permission)) return false;
+            alert("This login does not have permission for this action.");
+            return true;
+        }
+
+        function csvEscape(value) {
+            const text = String(value ?? "");
+            return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+        }
+
+        function downloadCSV(filename, rows) {
+            const csv = rows.map((row) => row.map(csvEscape).join(",")).join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
+
+        function parseBillDate(dateText) {
+            const parts = String(dateText || "").split("/").map((part) => parseInt(part, 10));
+            if (parts.length !== 3 || parts.some((part) => Number.isNaN(part))) return null;
+            const year = parts[2] < 100 ? 2000 + parts[2] : parts[2];
+            return new Date(year, parts[1] - 1, parts[0]);
+        }
+
+        function monthRange(value) {
+            const now = new Date();
+            const [year, month] = String(value || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`).split("-").map((part) => parseInt(part, 10));
+            const start = new Date(year, month - 1, 1);
+            const end = new Date(year, month, 1);
+            return { start, end, label: `${year}-${String(month).padStart(2, "0")}` };
+        }
+
+        function inRange(date, range) {
+            return date && date >= range.start && date < range.end;
+        }
+
+        function normalizePart(value) {
+            return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        }
+
+        function inventoryEntries() {
+            return Object.keys(inventoryData).map((key) => ({ key, item: inventoryData[key] || {} }));
+        }
+
+        db.ref("sales").on("value", (snapshot) => {
+            salesData = snapshot.val() || {};
+            renderDues();
+            generateGSTReport();
+            draftLowStockPO();
+        });
+
+        db.ref("inventory").on("value", (snapshot) => {
+            inventoryData = snapshot.val() || {};
+            scanDuplicates(false);
+            draftLowStockPO();
+        });
+
+        db.ref("purchases").on("value", (snapshot) => {
+            purchaseData = snapshot.val() || {};
+            generateGSTReport();
+        });
+
+        function renderDues() {
+            const rows = document.getElementById("dueRows");
+            rows.innerHTML = "";
+            const dues = Object.keys(salesData).map((key) => {
+                const sale = salesData[key];
+                return { key, sale, values: AppCore.getSaleValues(sale) };
+            }).filter((entry) => entry.values.due > 0.01)
+              .sort((a, b) => (b.sale.timestamp || 0) - (a.sale.timestamp || 0));
+
+            if (!dues.length) {
+                rows.innerHTML = `<tr><td colspan="6" class="muted">No pending dues.</td></tr>`;
+                return;
+            }
+
+            dues.forEach((entry) => {
+                rows.innerHTML += `
+                    <tr>
+                        <td>#${AppCore.escapeHtml(entry.sale.invoiceNo || entry.key)}</td>
+                        <td>${AppCore.escapeHtml(entry.sale.customer || "N/A")}<br><span class="muted">${AppCore.escapeHtml(entry.sale.contact || "")} ${AppCore.contactActions(entry.sale.contact, `Namaskar ${entry.sale.customer || "Customer"}, Paul Automobile invoice #${entry.sale.invoiceNo || entry.key} due Rs. ${AppCore.formatMoney(entry.values.due)}.`)}</span></td>
+                        <td class="money">Rs. ${AppCore.formatMoney(entry.values.total)}</td>
+                        <td>Rs. ${AppCore.formatMoney(entry.values.received)}</td>
+                        <td class="danger">Rs. ${AppCore.formatMoney(entry.values.due)}</td>
+                        <td><button class="btn btn-green" onclick="recordPayment('${entry.key}')">Record Payment</button></td>
+                    </tr>`;
+            });
+        }
+
+        async function recordPayment(key) {
+            if (deny("payments")) return;
+            const sale = salesData[key];
+            const values = AppCore.getSaleValues(sale);
+            const amount = parseFloat(prompt("Payment amount", values.due.toFixed(2)));
+            if (!Number.isFinite(amount) || amount <= 0) return;
+            const mode = prompt("Payment mode", "Cash") || "Cash";
+            const note = prompt("Payment note", "") || "";
+            await AppCore.recordPayment(db, key, sale, amount, mode, note);
+            alert("Payment saved.");
+        }
+
+        db.ref("suppliers").on("value", (snapshot) => {
+            supplierData = snapshot.val() || {};
+            renderSuppliers();
+        });
+
+        function renderSuppliers() {
+            const rows = document.getElementById("supplierRows");
+            const select = document.getElementById("purchaseSupplier");
+            const poSelect = document.getElementById("poSupplier");
+            rows.innerHTML = "";
+            select.innerHTML = `<option value="">Select Supplier</option>`;
+            if (poSelect) poSelect.innerHTML = `<option value="">Select Supplier</option>`;
+
+            Object.keys(supplierData).forEach((key) => {
+                const supplier = supplierData[key] || {};
+                rows.innerHTML += `
+                    <tr>
+                        <td>${AppCore.escapeHtml(supplier.name)}</td>
+                        <td>${AppCore.escapeHtml(supplier.phone)} ${AppCore.contactActions(supplier.phone, `Namaskar ${supplier.name || "Supplier"}, Paul Automobile theke bolchi.`)}</td>
+                        <td>${AppCore.escapeHtml(supplier.code)}</td>
+                        <td>${AppCore.escapeHtml(supplier.address)}</td>
+                    </tr>`;
+                const option = document.createElement("option");
+                option.value = key;
+                option.textContent = supplier.name || key;
+                select.appendChild(option);
+                if (poSelect) {
+                    const poOption = document.createElement("option");
+                    poOption.value = key;
+                    poOption.textContent = supplier.name || key;
+                    poSelect.appendChild(poOption);
+                }
+            });
+        }
+
+        async function saveSupplier() {
+            if (!AppCore.requireOwner("Only owner/admin can create or change supplier details.")) return;
+            const supplier = {
+                name: document.getElementById("supplierName").value.trim(),
+                phone: document.getElementById("supplierPhone").value.trim(),
+                code: document.getElementById("supplierCode").value.trim(),
+                address: document.getElementById("supplierAddress").value.trim(),
+                timestamp: Date.now(),
+                updatedBy: session.username
+            };
+            if (!supplier.name) {
+                alert("Supplier name required.");
+                return;
+            }
+            await AppCore.pushCloud("suppliers", supplier, { action: "supplier_create", name: supplier.name });
+            await AppCore.audit("SUPPLIER_CREATED", { name: supplier.name });
+            ["supplierName", "supplierPhone", "supplierCode", "supplierAddress"].forEach((id) => document.getElementById(id).value = "");
+        }
+
+        async function findInventoryByPartNo(partNo) {
+            const snap = await db.ref("inventory").orderByChild("partNo").equalTo(partNo).once("value");
+            let match = null;
+            snap.forEach((child) => {
+                if (!match) match = { key: child.key, ref: child.ref, data: child.val() || {} };
+            });
+            return match;
+        }
+
+        async function recordPurchase() {
+            if (deny("supplier")) return;
+            const supplierKey = document.getElementById("purchaseSupplier").value;
+            const supplier = supplierData[supplierKey] || {};
+            const partName = document.getElementById("purchasePartName").value.trim();
+            const partNo = document.getElementById("purchasePartNo").value.trim();
+            const model = document.getElementById("purchaseModel").value.trim();
+            const loc = document.getElementById("purchaseLoc").value.trim();
+            const qty = AppCore.toNumber(document.getElementById("purchaseQty").value);
+            const buyingPrice = AppCore.toNumber(document.getElementById("purchaseBuy").value);
+            const sellingPrice = AppCore.toNumber(document.getElementById("purchaseSell").value);
+            if (!supplierKey || !partName || !partNo || qty <= 0) {
+                alert("Supplier, part name, part number and qty are required.");
+                return;
+            }
+
+            let inventoryKey = "";
+            let beforeQty = 0;
+            let afterQty = qty;
+            const match = await findInventoryByPartNo(partNo);
+            if (match) {
+                inventoryKey = match.key;
+                beforeQty = AppCore.toNumber(match.data.qty);
+                afterQty = beforeQty + qty;
+                const updateData = { qty: afterQty, updatedAt: Date.now() };
+                if (AppCore.isOwner()) {
+                    updateData.name = partName;
+                    updateData.partNo = partNo;
+                    updateData.model = model || match.data.model || "";
+                    updateData.loc = loc || match.data.loc || "";
+                    Object.assign(updateData, AppCore.normalizeInventoryPricing(sellingPrice || AppCore.getInventoryInclusivePrice(match.data)));
+                }
+                await AppCore.write("inventory/" + match.key, "update", updateData, { action: "purchase_inventory_update", partNo });
+            } else {
+                if (!AppCore.requireOwner("Only owner/admin can create new inventory part details. Store staff can purchase into existing part numbers.")) return;
+                const newRef = await AppCore.pushCloud("inventory", Object.assign({
+                    name: partName,
+                    partNo,
+                    model,
+                    loc,
+                    qty,
+                    timestamp: Date.now()
+                }, AppCore.normalizeInventoryPricing(sellingPrice)), { action: "purchase_inventory_create", partNo });
+                inventoryKey = newRef.key;
+            }
+
+            const purchase = {
+                supplierKey,
+                supplierName: supplier.name || "",
+                inventoryKey,
+                partName,
+                partNo,
+                model,
+                loc,
+                qty,
+                buyingPrice,
+                sellingPrice,
+                totalCost: qty * buyingPrice,
+                timestamp: Date.now(),
+                username: session.username
+            };
+            const purchaseRef = await AppCore.pushCloud("purchases", purchase, { action: "purchase_record", partNo });
+            await AppCore.recordStock(db, {
+                inventoryKey,
+                type: "PURCHASE_IN",
+                partName,
+                partNo,
+                qtyIn: qty,
+                qtyOut: 0,
+                beforeQty,
+                afterQty,
+                source: "purchase",
+                sourceId: purchaseRef.key,
+                note: supplier.name || ""
+            });
+            await AppCore.audit("PURCHASE_RECORDED", { partName, partNo, qty, supplier: supplier.name || "" });
+            ["purchasePartName", "purchasePartNo", "purchaseModel", "purchaseLoc", "purchaseQty", "purchaseBuy", "purchaseSell"].forEach((id) => document.getElementById(id).value = "");
+            alert("Purchase saved and stock updated.");
+        }
+
+        db.ref("stock_ledger").limitToLast(500).on("value", (snapshot) => {
+            const data = snapshot.val() || {};
+            stockLedgerData = data;
+            const rows = document.getElementById("stockRows");
+            rows.innerHTML = "";
+            Object.keys(data).sort((a, b) => (data[b].timestamp || 0) - (data[a].timestamp || 0)).forEach((key) => {
+                const item = data[key] || {};
+                rows.innerHTML += `
+                    <tr>
+                        <td>${fmtDate(item.timestamp)}</td>
+                        <td>${AppCore.escapeHtml(item.type)}</td>
+                        <td>${AppCore.escapeHtml(item.partName)}<br><span class="muted">${AppCore.escapeHtml(item.partNo || "")}</span></td>
+                        <td class="money">${item.qtyIn || 0}</td>
+                        <td class="danger">${item.qtyOut || 0}</td>
+                        <td>${item.beforeQty ?? "-"}</td>
+                        <td>${item.afterQty ?? "-"}</td>
+                        <td>${AppCore.escapeHtml(item.source || "")}<br><span class="muted">${AppCore.escapeHtml(item.sourceId || "")}</span></td>
+                    </tr>`;
+            });
+            draftLowStockPO();
+        });
+
+        function findDuplicateGroups() {
+            const buckets = {};
+            inventoryEntries().forEach((entry) => {
+                const partNo = normalizePart(entry.item.partNo);
+                const name = normalizePart(entry.item.name);
+                if (partNo) {
+                    const key = `PARTNO:${partNo}`;
+                    if (!buckets[key]) buckets[key] = { reason: "Same part number", entries: [] };
+                    buckets[key].entries.push(entry);
+                }
+                if (name && name.length >= 6) {
+                    const key = `NAME:${name}`;
+                    if (!buckets[key]) buckets[key] = { reason: "Same/similar part name", entries: [] };
+                    buckets[key].entries.push(entry);
+                }
+            });
+
+            const seen = new Set();
+            return Object.keys(buckets)
+                .map((key) => buckets[key])
+                .filter((group) => group.entries.length > 1)
+                .filter((group) => {
+                    const sig = group.entries.map((entry) => entry.key).sort().join("|");
+                    if (seen.has(sig)) return false;
+                    seen.add(sig);
+                    return true;
+                });
+        }
+
+        function scanDuplicates(showAlert = true) {
+            duplicateGroups = findDuplicateGroups();
+            const rows = document.getElementById("duplicateRows");
+            if (!rows) return;
+            rows.innerHTML = "";
+            if (!duplicateGroups.length) {
+                rows.innerHTML = `<tr><td colspan="5" class="muted">No duplicate part found.</td></tr>`;
+                if (showAlert) alert("No duplicate part found.");
+                return;
+            }
+
+            duplicateGroups.forEach((group, index) => {
+                const totalQty = group.entries.reduce((sum, entry) => sum + AppCore.toNumber(entry.item.qty), 0);
+                const options = group.entries.map((entry) => {
+                    const item = entry.item;
+                    return `<option value="${entry.key}">${AppCore.escapeHtml(item.name || "Part")} | ${AppCore.escapeHtml(item.partNo || "N/A")} | Qty ${AppCore.toNumber(item.qty)}</option>`;
+                }).join("");
+                const details = group.entries.map((entry) => {
+                    const item = entry.item;
+                    return `${AppCore.escapeHtml(item.name || "Part")} <span class="muted">(${AppCore.escapeHtml(item.partNo || "N/A")}, qty ${AppCore.toNumber(item.qty)}, loc ${AppCore.escapeHtml(item.loc || "-")})</span>`;
+                }).join("<br>");
+                rows.innerHTML += `
+                    <tr>
+                        <td>${group.reason}</td>
+                        <td>${details}</td>
+                        <td class="money">${totalQty}</td>
+                        <td><select id="dupPrimary_${index}">${options}</select></td>
+                        <td><button class="btn btn-red" onclick="mergeDuplicateGroup(${index})">Merge</button></td>
+                    </tr>`;
+            });
+        }
+
+        async function mergeDuplicateGroup(index) {
+            if (!AppCore.requireOwner("Only owner/admin can merge duplicate inventory parts.")) return;
+            const group = duplicateGroups[index];
+            if (!group) return;
+            const primaryKey = document.getElementById(`dupPrimary_${index}`).value;
+            const primaryEntry = group.entries.find((entry) => entry.key === primaryKey);
+            if (!primaryEntry) return;
+            if (!confirm("Merge selected duplicate parts into one primary part? Other duplicate records will be removed.")) return;
+
+            const totalQty = group.entries.reduce((sum, entry) => sum + AppCore.toNumber(entry.item.qty), 0);
+            const primary = primaryEntry.item || {};
+            const fallbackName = (group.entries.find((entry) => entry.item.name) || { item: {} }).item.name || "";
+            const fallbackPartNo = (group.entries.find((entry) => entry.item.partNo) || { item: {} }).item.partNo || "";
+            await AppCore.write("inventory/" + primaryKey, "update", {
+                name: primary.name || fallbackName,
+                partNo: primary.partNo || fallbackPartNo,
+                model: primary.model || "",
+                loc: primary.loc || "",
+                ...AppCore.normalizeInventoryPricing(AppCore.getInventoryInclusivePrice(primary)),
+                qty: totalQty,
+                mergedAt: Date.now(),
+                mergedBy: session.username
+            });
+
+            for (const entry of group.entries) {
+                if (entry.key === primaryKey) continue;
+                await AppCore.write("inventory/" + entry.key, "remove", null, { action: "duplicate_merge_remove", primaryKey, removedKey: entry.key });
+            }
+
+            await AppCore.recordStock(db, {
+                inventoryKey: primaryKey,
+                type: "DUPLICATE_MERGE",
+                partName: primary.name || "",
+                partNo: primary.partNo || "",
+                qtyIn: Math.max(totalQty - AppCore.toNumber(primary.qty), 0),
+                qtyOut: 0,
+                beforeQty: AppCore.toNumber(primary.qty),
+                afterQty: totalQty,
+                source: "duplicate-merge",
+                sourceId: primaryKey
+            });
+            await AppCore.audit("DUPLICATE_PARTS_MERGED", { primaryKey, mergedCount: group.entries.length - 1, totalQty });
+            alert("Duplicate parts merged.");
+        }
+
+        function generateGSTReport() {
+            const monthInput = document.getElementById("gstMonth");
+            if (!monthInput) return;
+            if (!monthInput.value) {
+                const now = new Date();
+                monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+            }
+            const range = monthRange(monthInput.value);
+            const rate = Math.max(AppCore.toNumber(document.getElementById("gstRate").value || 18), 0) / 100;
+            let salesTaxable = 0;
+            let outputGst = 0;
+            let purchaseTaxable = 0;
+            let inputGst = 0;
+            gstReportRows = [];
+
+            Object.keys(salesData).forEach((key) => {
+                const sale = salesData[key] || {};
+                if (sale.status === "cancelled") return;
+                const date = parseBillDate(sale.date) || new Date(sale.timestamp || 0);
+                if (!inRange(date, range)) return;
+                const total = AppCore.toNumber(sale.amount);
+                const taxable = rate ? total / (1 + rate) : total;
+                const gst = total - taxable;
+                salesTaxable += taxable;
+                outputGst += gst;
+                gstReportRows.push({ date, type: "Sale", ref: sale.invoiceNo || key, party: sale.customer || "", taxable, gst, total });
+            });
+
+            Object.keys(purchaseData).forEach((key) => {
+                const purchase = purchaseData[key] || {};
+                const date = new Date(purchase.timestamp || 0);
+                if (!inRange(date, range)) return;
+                const taxable = AppCore.toNumber(purchase.totalCost);
+                const gst = taxable * rate;
+                const total = taxable + gst;
+                purchaseTaxable += taxable;
+                inputGst += gst;
+                gstReportRows.push({ date, type: "Purchase", ref: key, party: purchase.supplierName || "", taxable, gst, total });
+            });
+
+            gstReportRows.sort((a, b) => a.date - b.date);
+            document.getElementById("gstSalesTaxable").innerText = AppCore.formatMoney(salesTaxable);
+            document.getElementById("gstOutput").innerText = AppCore.formatMoney(outputGst);
+            document.getElementById("gstInput").innerText = AppCore.formatMoney(inputGst);
+            document.getElementById("gstNet").innerText = AppCore.formatMoney(Math.max(outputGst - inputGst, 0));
+
+            const rows = document.getElementById("gstRows");
+            rows.innerHTML = "";
+            if (!gstReportRows.length) {
+                rows.innerHTML = `<tr><td colspan="7" class="muted">No GST entries found for selected month.</td></tr>`;
+                return;
+            }
+            gstReportRows.forEach((row) => {
+                rows.innerHTML += `
+                    <tr>
+                        <td>${row.date.toLocaleDateString("en-IN")}</td>
+                        <td>${row.type}</td>
+                        <td>${AppCore.escapeHtml(row.ref)}</td>
+                        <td>${AppCore.escapeHtml(row.party)}</td>
+                        <td>Rs. ${AppCore.formatMoney(row.taxable)}</td>
+                        <td>Rs. ${AppCore.formatMoney(row.gst)}</td>
+                        <td class="money">Rs. ${AppCore.formatMoney(row.total)}</td>
+                    </tr>`;
+            });
+        }
+
+        function exportGSTReport() {
+            generateGSTReport();
+            const month = document.getElementById("gstMonth").value || "month";
+            const rows = [["Date", "Type", "Reference", "Party", "Taxable", "GST", "Total"]];
+            gstReportRows.forEach((row) => rows.push([
+                row.date.toLocaleDateString("en-IN"), row.type, row.ref, row.party,
+                row.taxable.toFixed(2), row.gst.toFixed(2), row.total.toFixed(2)
+            ]));
+            downloadCSV(`paul-auto-gst-${month}.csv`, rows);
+            AppCore.audit("GST_REPORT_EXPORTED", { month, rows: gstReportRows.length });
+        }
+
+        function buildSalesVelocity(days) {
+            const since = Date.now() - (days * 86400000);
+            const velocity = {};
+            Object.values(stockLedgerData).forEach((entry) => {
+                if ((entry.timestamp || 0) < since) return;
+                if (entry.type !== "SALE_OUT" && entry.type !== "SALE_OUT_UNMATCHED") return;
+                const key = entry.inventoryKey || normalizePart(entry.partNo || entry.partName);
+                if (!key) return;
+                velocity[key] = (velocity[key] || 0) + AppCore.toNumber(entry.qtyOut);
+            });
+            Object.keys(velocity).forEach((key) => {
+                velocity[key] = velocity[key] / Math.max(days, 1);
+            });
+            return velocity;
+        }
+
+        function draftLowStockPO() {
+            const rows = document.getElementById("poRows");
+            if (!rows) return;
+            const minStock = Math.max(AppCore.toNumber(document.getElementById("poMinStock").value || 5), 1);
+            const coverDays = Math.max(AppCore.toNumber(document.getElementById("poCoverDays").value || 21), 1);
+            const velocity = buildSalesVelocity(90);
+            poDraftRows = inventoryEntries().map((entry) => {
+                const item = entry.item || {};
+                const qty = AppCore.toNumber(item.qty);
+                const daily = velocity[entry.key] || velocity[normalizePart(item.partNo || item.name)] || 0;
+                const daysLeft = daily > 0 ? Math.floor(qty / daily) : (qty <= minStock ? 0 : 9999);
+                const required = Math.max(minStock - qty, Math.ceil((daily * coverDays) - qty), 0);
+                if (required <= 0 && qty > minStock && daysLeft > coverDays) return null;
+                return {
+                    key: entry.key,
+                    name: item.name || "Unknown Part",
+                    partNo: item.partNo || "",
+                    qty,
+                    daily,
+                    daysLeft,
+                    orderQty: Math.max(required, qty <= minStock ? minStock : 1),
+                    reason: qty <= minStock ? "Below minimum stock" : `${daysLeft} days left`
+                };
+            }).filter(Boolean).sort((a, b) => a.daysLeft - b.daysLeft || b.orderQty - a.orderQty);
+
+            rows.innerHTML = "";
+            if (!poDraftRows.length) {
+                rows.innerHTML = `<tr><td colspan="7" class="muted">No low-stock purchase order needed right now.</td></tr>`;
+                return;
+            }
+            poDraftRows.forEach((item) => {
+                rows.innerHTML += `
+                    <tr>
+                        <td>${AppCore.escapeHtml(item.name)}</td>
+                        <td>${AppCore.escapeHtml(item.partNo || "N/A")}</td>
+                        <td>${item.qty}</td>
+                        <td>${item.daily.toFixed(2)} pc/day</td>
+                        <td>${item.daysLeft === 9999 ? "-" : item.daysLeft}</td>
+                        <td class="money">${item.orderQty}</td>
+                        <td>${AppCore.escapeHtml(item.reason)}</td>
+                    </tr>`;
+            });
+        }
+
+        function purchaseOrderMessage() {
+            const supplierKey = document.getElementById("poSupplier").value;
+            const supplier = supplierData[supplierKey] || {};
+            const lines = poDraftRows.slice(0, 25).map((item, idx) => `${idx + 1}. ${item.name} (${item.partNo || "N/A"}) - ${item.orderQty} pc`);
+            return {
+                supplier,
+                text: [`Paul Automobile Purchase Order Draft`, `Supplier: ${supplier.name || "N/A"}`, "", ...lines].join("\n")
+            };
+        }
+
+        async function savePurchaseOrderDraft() {
+            if (deny("supplier")) return;
+            draftLowStockPO();
+            if (!poDraftRows.length) { alert("No PO rows to save."); return; }
+            const supplierKey = document.getElementById("poSupplier").value;
+            const supplier = supplierData[supplierKey] || {};
+            const payload = {
+                supplierKey,
+                supplierName: supplier.name || "",
+                items: poDraftRows,
+                status: "draft",
+                timestamp: Date.now(),
+                createdBy: session.username
+            };
+            await AppCore.pushCloud("purchase_orders", payload, { action: "low_stock_po_draft", supplier: supplier.name || "" });
+            await AppCore.audit("LOW_STOCK_PO_DRAFT_SAVED", { supplier: supplier.name || "", items: poDraftRows.length });
+            alert("Purchase order draft saved.");
+        }
+
+        function exportPurchaseOrderDraft() {
+            draftLowStockPO();
+            const rows = [["Part", "Part No", "Current Qty", "Daily Use", "Days Left", "Order Qty", "Reason"]];
+            poDraftRows.forEach((item) => rows.push([item.name, item.partNo, item.qty, item.daily.toFixed(2), item.daysLeft === 9999 ? "" : item.daysLeft, item.orderQty, item.reason]));
+            downloadCSV(`paul-auto-low-stock-po-${Date.now()}.csv`, rows);
+        }
+
+        function sharePurchaseOrderWhatsApp() {
+            draftLowStockPO();
+            if (!poDraftRows.length) { alert("No PO rows to share."); return; }
+            const { supplier, text } = purchaseOrderMessage();
+            const url = AppCore.whatsappUrl(supplier.phone, text);
+            if (!url) { alert("Select a supplier with phone number first."); return; }
+            window.open(url, "_blank");
+        }
+
+        async function exportBackup() {
+            if (deny("backup")) return;
+            const backup = await AppCore.createBackup(db);
+            AppCore.downloadJson(`paul-automobile-backup-${Date.now()}.json`, backup);
+        }
+
+        function readRestoreFile() {
+            return new Promise((resolve, reject) => {
+                const file = document.getElementById("restoreFile").files[0];
+                if (!file) return reject(new Error("Select a backup file first."));
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try { resolve(JSON.parse(reader.result)); }
+                    catch (error) { reject(error); }
+                };
+                reader.onerror = reject;
+                reader.readAsText(file);
+            });
+        }
+
+        async function restoreBackup() {
+            if (deny("backup")) return;
+            if (!confirm("Restore will overwrite matching cloud data paths. Continue?")) return;
+            const backup = await readRestoreFile();
+            await AppCore.restoreBackup(db, backup);
+            alert("Backup restored.");
+        }
+
+        if (AppCore.hasPermission("audit")) {
+            db.ref("audit_logs").limitToLast(120).on("value", (snapshot) => {
+                const data = snapshot.val() || {};
+                const rows = document.getElementById("auditRows");
+                rows.innerHTML = "";
+                Object.keys(data).sort((a, b) => (data[b].timestamp || 0) - (data[a].timestamp || 0)).forEach((key) => {
+                    const item = data[key] || {};
+                    rows.innerHTML += `
+                        <tr>
+                            <td>${fmtDate(item.timestamp)}</td>
+                            <td>${AppCore.escapeHtml(item.username || "")}</td>
+                            <td>${AppCore.escapeHtml(item.role || "")}</td>
+                            <td>${AppCore.escapeHtml(item.action || "")}</td>
+                            <td><span class="muted">${AppCore.escapeHtml(JSON.stringify(item.details || {}))}</span></td>
+                        </tr>`;
+                });
+            });
+        } else {
+            document.getElementById("auditRows").innerHTML = `<tr><td colspan="5" class="muted">Only owner/admin can view audit logs.</td></tr>`;
+        }
+
+        if (AppCore.hasPermission("users")) {
+            db.ref("users").on("value", (snapshot) => {
+                userData = snapshot.val() || {};
+                renderUsers();
+            });
+        } else {
+            document.getElementById("userRows").innerHTML = `<tr><td colspan="5" class="muted">Only owner/admin can manage login users, passwords, and roles.</td></tr>`;
+        }
+
+        function renderUsers() {
+            const rows = document.getElementById("userRows");
+            rows.innerHTML = "";
+            Object.keys(userData).forEach((key) => {
+                const user = userData[key] || {};
+                rows.innerHTML += `
+                    <tr>
+                        <td>${AppCore.escapeHtml(user.username || key)}</td>
+                        <td>${AppCore.escapeHtml(user.displayName || "")}</td>
+                        <td>${AppCore.escapeHtml(user.role || "")}</td>
+                        <td>${user.active === false ? "Disabled" : "Active"}</td>
+                        <td>
+                            <button class="btn btn-gold" onclick="loadUser('${key}')">Edit</button>
+                            <button class="btn btn-red" onclick="toggleUser('${key}')">${user.active === false ? "Enable" : "Disable"}</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        function loadUser(key) {
+            if (deny("users")) return;
+            const user = userData[key] || {};
+            document.getElementById("userUsername").value = user.username || key;
+            document.getElementById("userDisplay").value = user.displayName || "";
+            document.getElementById("userRole").value = user.role || "viewer";
+            document.getElementById("userPassword").value = "";
+        }
+
+        async function saveUser() {
+            if (deny("users")) return;
+            const username = document.getElementById("userUsername").value.trim();
+            const displayName = document.getElementById("userDisplay").value.trim();
+            const role = document.getElementById("userRole").value;
+            const password = document.getElementById("userPassword").value;
+            if (!username) {
+                alert("Username required.");
+                return;
+            }
+            const key = AppCore.userKey(username);
+            const existing = userData[key] || {};
+            const payload = {
+                username,
+                displayName: displayName || username,
+                role,
+                active: existing.active !== false,
+                updatedAt: Date.now(),
+                updatedBy: session.username
+            };
+            if (password) payload.passwordHash = await AppCore.passwordHash(password);
+            if (!existing.passwordHash && !password) {
+                alert("Password required for new user.");
+                return;
+            }
+            await AppCore.write("users/" + key, "update", payload, { action: "user_save", username });
+            await AppCore.audit("USER_SAVED", { username, role });
+            ["userUsername", "userDisplay", "userPassword"].forEach((id) => document.getElementById(id).value = "");
+        }
+
+        async function toggleUser(key) {
+            if (deny("users")) return;
+            const user = userData[key] || {};
+            if (user.role === "owner" && user.username === session.username) {
+                alert("You cannot disable your own owner login.");
+                return;
+            }
+            await AppCore.write("users/" + key, "update", { active: user.active === false, updatedAt: Date.now(), updatedBy: session.username }, { action: "user_status_change", username: user.username || key });
+            await AppCore.audit("USER_STATUS_CHANGED", { username: user.username || key, active: user.active === false });
+        }
+
+        function applyProToolFeatureVisibility() {
+            if (AppCore.isOwner()) return;
+            const tabFeatureMap = {
+                backup: "backupRestore",
+                audit: "auditLog",
+                users: "usersRoles"
+            };
+            Object.keys(tabFeatureMap).forEach((tab) => {
+                if ((systemSettings.features || {})[tabFeatureMap[tab]] !== false) return;
+                const button = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+                const panel = document.getElementById(tab);
+                if (button) button.style.display = "none";
+                if (panel) panel.style.display = "none";
+            });
+        }
+
+        async function loadProToolSettings() {
+            systemSettings = await AppCore.readSettings(db);
+            const gstRate = document.getElementById("gstRate");
+            if (gstRate) gstRate.value = systemSettings.invoice.gstPercent || 18;
+            const lowStock = document.getElementById("poMinStock");
+            if (lowStock) lowStock.value = systemSettings.stock.lowStockThreshold || AppCore.LOW_STOCK_THRESHOLD;
+            const coverDays = document.getElementById("poCoverDays");
+            if (coverDays) coverDays.value = systemSettings.stock.purchaseCoverDays || 21;
+            applyProToolFeatureVisibility();
+            generateGSTReport();
+            draftLowStockPO();
+            if (location.hash) openToolTab(location.hash.slice(1), false);
+        }
+
+        loadProToolSettings();
+    </script>
+</body>
+</html>

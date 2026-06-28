@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" role="img" aria-label="Paul Automobile">
+  <rect width="192" height="192" rx="44" fill="#0b101e"/>
+  <rect x="18" y="18" width="156" height="156" rx="34" fill="#111827" stroke="#00d2ff" stroke-width="6"/>
+  <path d="M48 116h96l-10 24H58l-10-24Z" fill="#f26522"/>
+  <path d="M58 82h76l18 34H40l18-34Z" fill="#00d2ff"/>
+  <circle cx="68" cy="122" r="14" fill="#0b101e" stroke="#ffffff" stroke-width="5"/>
+  <circle cx="124" cy="122" r="14" fill="#0b101e" stroke="#ffffff" stroke-width="5"/>
+  <text x="96" y="72" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="35" font-weight="900" fill="#ffffff">PA</text>
+</svg>

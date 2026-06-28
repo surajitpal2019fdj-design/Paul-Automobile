@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="google-site-verification" content="cf7pELWSvvArmviAK-wUOS2T9PuSsAhTN8JaLa1r5Ys" />
+    <meta name="description" content="Paul Automobile Pro Control Center. Designed, developed and managed by Surajit Pal.">
+    <meta name="keywords" content="surajitpal, surajit pal, paul automobile, surajit pal howrah, tata motors dms surajit, automobile service advisor surajit">
+    <meta name="author" content="Surajit Pal">
+    <meta name="robots" content="index, follow">
+    
+    <meta property="og:title" content="Paul Automobile | Surajit Pal">
+    <meta property="og:description" content="Pro Control Center managed by Surajit Pal">
+    <meta property="og:type" content="website">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paul Automobile - Secure Login</title>
+    <meta name="theme-color" content="#000000">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="entry-animations.css">
+    <link rel="stylesheet" href="premium-crm.css?v=20260618b">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="pwa.js" defer></script>
+    <script src="entry-animations.js" defer></script>
+    <script src="premium-crm.js?v=20260618b" defer></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="app-core.js"></script>
+
+    <style>
+        :root {
+            --primary: #00e5ff; /* Updated to bright cyan */
+            --accent: #f26522;
+            --red: #ff416c;
+            --green: #38ef7d;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0; padding: 0;
+            height: 100vh; width: 100vw;
+            background-color: #000;
+            color: #f1f5f9; overflow: hidden;
+            position: relative;
+        }
+
+        /* --- LANDSCAPE VIDEO BACKGROUND --- */
+        .video-bg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            transform: translateX(-50%) translateY(-50%);
+            object-fit: cover; 
+            z-index: -1;
+            opacity: 0.6;
+        }
+
+        /* --- LOGIN GLASS PANEL (UPDATED & SMALLER) --- */
+        .login-glass-panel {
+            position: absolute;
+            top: 40px;
+            right: 50px;
+            background: rgba(15, 15, 20, 0.3); /* Fully transparent glass */
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px; /* Matched curve from image */
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8), inset 0 0 10px rgba(0, 229, 255, 0.05);
+            padding: 35px 25px; 
+            width: 320px; /* Made smaller */
+            text-align: center; 
+            z-index: 10;
+        }
+
+        .login-glass-panel h2 {
+            margin-top: 0; font-size: 22px; font-weight: 800; color: #fff;
+            letter-spacing: 1px; margin-bottom: 25px;
+        }
+        .login-glass-panel h2 span { 
+            color: var(--primary); 
+            text-shadow: 0 0 12px rgba(0, 229, 255, 0.5); 
+        }
+
+        .input-group { margin-bottom: 18px; text-align: left; }
+
+        .input-field {
+            width: 100%; padding: 13px 15px; border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            background: rgba(15, 15, 15, 0.85); /* Deep dark input background */
+            color: #fff;
+            font-family: 'Poppins', sans-serif; font-size: 13px;
+            box-sizing: border-box; transition: 0.3s; font-weight: 500;
+        }
+
+        .input-field::placeholder { color: rgba(255, 255, 255, 0.4); }
+        .input-field:focus { 
+            outline: none; border-color: var(--primary); 
+            background: rgba(0, 0, 0, 0.95); 
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.2); 
+        }
+
+        .btn {
+            width: 100%; padding: 13px; border-radius: 8px;
+            font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 14px;
+            cursor: pointer; border: none; color: #000;
+            transition: all 0.3s ease; margin-top: 5px;
+            letter-spacing: 1px; text-transform: uppercase;
+        }
+
+        .login-btn { 
+            background: var(--primary); 
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.4); 
+        }
+        .login-btn:hover { 
+            background: #fff; transform: translateY(-2px); 
+            box-shadow: 0 5px 20px rgba(255, 255, 255, 0.5); 
+        }
+
+        .verify-btn { background: var(--green); box-shadow: 0 5px 15px rgba(56, 239, 125, 0.3); color: #000; }
+
+        .action-link {
+            display: block; margin-top: 20px; color: rgba(255,255,255,0.5);
+            font-size: 12px; text-decoration: none; transition: 0.3s; cursor: pointer;
+        }
+        .action-link:hover { color: var(--primary); }
+
+        .msg-box { color: var(--red); font-size: 13px; margin-top: 15px; display: none; font-weight: 600; background: rgba(255, 65, 108, 0.1); padding: 10px; border-radius: 8px; border: 1px solid var(--red); }
+        
+        /* --- APP CREATOR BADGE (BOTTOM LEFT) --- */
+        .creator-badge {
+            position: absolute;
+            bottom: 40px;
+            left: 40px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-left: 4px solid var(--primary);
+            padding: 15px 25px;
+            border-radius: 0 15px 15px 0;
+            z-index: 10;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.8);
+            transition: 0.3s;
+        }
+        .creator-badge:hover {
+            background: rgba(0, 0, 0, 0.8);
+            transform: translateX(5px);
+            box-shadow: 0 15px 30px rgba(0, 210, 255, 0.2);
+        }
+        .creator-badge .title {
+            font-size: 11px;
+            color: #94a3b8;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        .creator-badge .name {
+            font-size: 22px;
+            color: var(--primary);
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(0,210,255,0.5);
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .creator-badge .name:hover {
+            color: #fff;
+            text-shadow: 0 0 15px #fff;
+        }
+
+        #otpView, #resetView, #phoneView { display: none; }
+    </style>
+</head>
+<body>
+
+    <video class="video-bg" autoplay loop muted playsinline>
+        <source src="create_a_cummins_engine_d_ass.mp4" type="video/mp4">
+    </video>
+
+    <div class="creator-badge">
+        <div class="title">APP CREATOR</div>
+        <div class="name" onclick="switchView('phoneView')">SURAJIT PAL</div>
+    </div>
+
+    <div class="login-glass-panel">
+        <h2>PAUL <span>AUTOMOBILE</span></h2>
+        
+        <div id="loginView">
+            <div class="input-group">
+                <input type="text" id="username" class="input-field" placeholder="Username">
+            </div>
+            <div class="input-group">
+                <input type="password" id="password" class="input-field" placeholder="Password">
+            </div>
+            <button class="btn login-btn" onclick="checkLogin()">System Access 🔒</button>
+            <a class="action-link" onclick="switchView('phoneView')">Change Username / Password?</a>
+        </div>
+
+        <div id="phoneView">
+            <p style="font-size: 12px; color: #cbd5e1; margin-bottom: 20px;">Contact App Creator for Access Code</p>
+            <div class="input-group">
+                <input type="password" id="authPhone" class="input-field" placeholder="Enter System Key">
+            </div>
+            <button class="btn verify-btn" onclick="sendOTP()">Request OTP 📲</button>
+            <a class="action-link" onclick="switchView('loginView')">⬅ Back</a>
+        </div>
+
+        <div id="otpView">
+            <p style="font-size: 12px; color: #38ef7d; margin-bottom: 20px;">Verification key accepted!</p>
+            <div class="input-group">
+                <input type="number" id="otpCode" class="input-field" placeholder="Enter 4-digit OTP">
+            </div>
+            <button class="btn verify-btn" onclick="verifyOTP()">Verify Identity ✅</button>
+        </div>
+
+        <div id="resetView">
+            <p style="font-size: 12px; color: #00d2ff; margin-bottom: 20px;">Verification successful. Update credentials.</p>
+            <div class="input-group">
+                <input type="text" id="newU" class="input-field" placeholder="New Username">
+            </div>
+            <div class="input-group">
+                <input type="password" id="newP" class="input-field" placeholder="New Password">
+            </div>
+            <button class="btn login-btn" onclick="saveToCloud()">Update Cloud 💾</button>
+        </div>
+
+        <div id="statusMsg" class="msg-box"></div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBSOKAzfzDGe9eEXqSPhtStRLQNIIii-KY",
+            authDomain: "paulautomobile-f5cb5.firebaseapp.com",
+            databaseURL: "https://paulautomobile-f5cb5-default-rtdb.firebaseio.com",
+            projectId: "paulautomobile-f5cb5",
+            storageBucket: "paulautomobile-f5cb5.firebasestorage.app",
+            messagingSenderId: "66772205496",
+            appId: "1:66772205496:web:d5f94be95583be9e49594d"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let generatedOTP = "";
+
+        AppCore.bootstrapUsers(db).catch(() => {
+            showStatus("Cloud login bootstrap failed. Check internet connection.");
+        });
+
+        function switchView(viewId) {
+            ['loginView', 'phoneView', 'otpView', 'resetView'].forEach(v => document.getElementById(v).style.display = 'none');
+            document.getElementById(viewId).style.display = 'block';
+            document.getElementById("statusMsg").style.display = "none";
+        }
+
+        function showStatus(msg) {
+            let box = document.getElementById("statusMsg");
+            box.innerText = msg;
+            box.style.display = "block";
+        }
+
+        async function checkLogin() {
+            let u = document.getElementById("username").value.trim();
+            let p = document.getElementById("password").value;
+            if (!u || !p) {
+                showStatus("Enter username and password");
+                return;
+            }
+            try {
+                await AppCore.login(db, u, p);
+                sessionStorage.setItem("entryAfterLogin", "true");
+                window.location.href = "home.html";
+            } catch (error) {
+                showStatus("Invalid access");
+            }
+        }
+
+        function sendOTP() {
+            if (document.getElementById("authPhone").value === "9749446890") {
+                generatedOTP = Math.floor(1000 + Math.random() * 9000).toString();
+                alert("SURAJIT PAL, Your Admin Reset OTP is: " + generatedOTP);
+                switchView('otpView');
+            } else {
+                showStatus("❌ Invalid Secret Key");
+            }
+        }
+
+        function verifyOTP() {
+            if (document.getElementById("otpCode").value === generatedOTP) {
+                switchView('resetView');
+            } else {
+                showStatus("❌ Invalid OTP");
+            }
+        }
+
+        async function saveToCloud() {
+            let u = document.getElementById("newU").value.trim();
+            let p = document.getElementById("newP").value;
+            if(u && p) {
+                await AppCore.write('users/' + AppCore.userKey(u), 'set', {
+                    username: u,
+                    displayName: u,
+                    role: "owner",
+                    active: true,
+                    passwordHash: await AppCore.passwordHash(p),
+                    updatedAt: Date.now(),
+                    updatedBy: "reset-flow"
+                }, { action: "owner_login_reset", username: u });
+                await AppCore.audit("OWNER_LOGIN_RESET", { username: u });
+                alert("Owner login updated!");
+                window.location.reload();
+            }
+        }
+    </script>
+</body>
+</html>

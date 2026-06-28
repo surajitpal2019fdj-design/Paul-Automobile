@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paul Automobile | User Manual</title>
+    <meta name="theme-color" content="#0b101e">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="entry-animations.css">
+    <link rel="stylesheet" href="premium-crm.css?v=20260618b">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <script src="pwa.js" defer></script>
+    <script src="entry-animations.js" defer></script>
+    <script src="premium-crm.js?v=20260618b" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="app-core.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --cyan: #00d2ff;
+            --green: #38ef7d;
+            --gold: #ffc107;
+            --red: #ff416c;
+            --ink: #0f172a;
+            --paper: #f8fafc;
+            --border: rgba(255,255,255,0.14);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "Poppins", sans-serif;
+            min-height: 100vh;
+            color: #f8fafc;
+            background:
+                radial-gradient(circle at 18% 4%, rgba(0,210,255,0.2), transparent 34%),
+                radial-gradient(circle at 88% 18%, rgba(255,193,7,0.14), transparent 28%),
+                #0b101e;
+            overflow-x: hidden;
+        }
+        .manual-shell { max-width: 1280px; margin: 0 auto; padding: 26px 18px 40px; }
+        .manual-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .manual-top h1 { font-size: 24px; color: #fff; }
+        .manual-top p { color: #94a3b8; font-size: 13px; margin-top: 4px; }
+        .top-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .btn {
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 10px 13px;
+            background: rgba(255,255,255,0.07);
+            color: #f8fafc;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 12px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .btn-primary { background: var(--cyan); color: #001018; }
+        .btn-green { background: var(--green); color: #02140a; }
+        .btn-gold { background: var(--gold); color: #111827; }
+        .language-gate {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            display: grid;
+            place-items: center;
+            background: rgba(2,6,23,0.86);
+            backdrop-filter: blur(16px);
+        }
+        .gate-book {
+            width: min(560px, 92vw);
+            padding: 34px;
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 18px;
+            background: linear-gradient(145deg, rgba(248,250,252,0.12), rgba(15,23,42,0.86));
+            box-shadow: 0 32px 120px rgba(0,0,0,0.55);
+            text-align: center;
+            transform-style: preserve-3d;
+            animation: gateBookOpen 900ms cubic-bezier(.2,.8,.2,1) both;
+        }
+        .gate-book h2 { font-size: 28px; margin-bottom: 12px; }
+        .gate-book p { color: #cbd5e1; margin-bottom: 24px; }
+        .gate-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+        .book-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 320px;
+            gap: 18px;
+            align-items: start;
+        }
+        .book-stage {
+            perspective: 1700px;
+            min-height: 680px;
+        }
+        .book {
+            position: relative;
+            min-height: 660px;
+            border-radius: 18px;
+            transform-style: preserve-3d;
+            transform: rotateX(5deg) rotateY(-8deg);
+            transition: transform 700ms ease;
+            box-shadow: 0 38px 100px rgba(0,0,0,0.52);
+        }
+        .book:hover { transform: rotateX(3deg) rotateY(-4deg) translateY(-4px); }
+        .book.flipping { animation: pageFlip 720ms cubic-bezier(.2,.8,.2,1); }
+        .book-spread {
+            min-height: 660px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: linear-gradient(90deg, #e2e8f0 0%, #f8fafc 48%, #dbeafe 50%, #f8fafc 53%, #e2e8f0 100%);
+            border: 1px solid rgba(15,23,42,0.2);
+            border-radius: 18px;
+            overflow: hidden;
+            color: var(--ink);
+            transform-style: preserve-3d;
+        }
+        .book-page {
+            padding: 24px;
+            position: relative;
+            min-height: 660px;
+            background:
+                linear-gradient(rgba(15,23,42,0.035) 1px, transparent 1px),
+                var(--paper);
+            background-size: 100% 30px;
+        }
+        .book-page.left { border-right: 1px solid rgba(15,23,42,0.16); }
+        .page-number { position: absolute; bottom: 18px; color: #64748b; font-size: 12px; }
+        .left .page-number { left: 30px; }
+        .right .page-number { right: 30px; }
+        .feature-kicker { color: #0ea5e9; font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; }
+        .feature-title { font-size: 24px; line-height: 1.15; margin-bottom: 10px; color: #0f172a; }
+        .feature-copy { color: #334155; font-size: 13px; line-height: 1.55; margin-bottom: 12px; }
+        .feature-steps { padding-left: 18px; color: #1e293b; line-height: 1.55; font-size: 12px; }
+        .feature-steps li { margin-bottom: 5px; }
+        .manual-shot {
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #0b101e;
+            box-shadow: 0 18px 40px rgba(15,23,42,0.16);
+            margin-top: 12px;
+        }
+        .shot-top { height: 34px; background: #111827; display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+        .dot:nth-child(2) { background: #f59e0b; }
+        .dot:nth-child(3) { background: #22c55e; }
+        .shot-body { padding: 12px; min-height: 150px; display: grid; gap: 8px; }
+        .mock-row, .mock-card, .mock-line { border-radius: 8px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.1); }
+        .mock-card { min-height: 54px; padding: 12px; color: #e2e8f0; font-size: 12px; }
+        .mock-line { height: 16px; }
+        .shot-dashboard .shot-body { grid-template-columns: repeat(2, 1fr); }
+        .shot-invoice .shot-body { grid-template-columns: 1fr; }
+        .shot-invoice .mock-row { height: 28px; }
+        .shot-table .shot-body { grid-template-columns: 1fr; }
+        .shot-table .mock-row { height: 26px; }
+        .surajit-panel {
+            position: sticky;
+            top: 18px;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            background: rgba(15,23,42,0.78);
+            padding: 18px;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.28);
+        }
+        .surajit-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .surajit-avatar {
+            width: 44px; height: 44px; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fff, var(--cyan) 42%, #0f172a 72%);
+            box-shadow: 0 0 22px rgba(0,210,255,0.4);
+        }
+        .surajit-head h3 { font-size: 16px; }
+        .surajit-head p { color: #94a3b8; font-size: 12px; }
+        .surajit-chat {
+            min-height: 140px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            background: rgba(2,6,23,0.46);
+            padding: 14px;
+            color: #dbeafe;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 12px;
+        }
+        .surajit-chat strong { color: #67e8f9; }
+        .surajit-chat p { margin: 8px 0; }
+        .surajit-chat ol { margin: 8px 0 0 18px; padding: 0; }
+        .surajit-chat li { margin-bottom: 5px; }
+        .ai-note { color: #93c5fd; font-size: 12px; margin-top: 8px; }
+        .surajit-ask {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .surajit-ask input {
+            width: 100%;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            background: rgba(2,6,23,0.7);
+            color: #e2e8f0;
+            padding: 11px 12px;
+            outline: none;
+            font-size: 13px;
+        }
+        .surajit-ask input:focus {
+            border-color: rgba(14,165,233,0.9);
+            box-shadow: 0 0 0 3px rgba(14,165,233,0.16);
+        }
+        .ask-hint {
+            color: #94a3b8;
+            font-size: 11px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        .topic-list { display: grid; gap: 8px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+        .topic-list button {
+            text-align: left;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.06);
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 9px 10px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 12px;
+        }
+        .topic-list button.active {
+            border-color: rgba(14,165,233,0.9);
+            background: linear-gradient(135deg, rgba(14,165,233,0.22), rgba(34,197,94,0.16));
+            color: #ffffff;
+        }
+        .book-nav { display: flex; justify-content: center; gap: 12px; margin-top: 18px; }
+        #manualPdf { display: none; color: #0f172a; background: #fff; padding: 24px; font-family: Arial, sans-serif; }
+        #manualPdf h1 { font-size: 24px; margin-bottom: 10px; }
+        #manualPdf h2 { font-size: 18px; margin: 18px 0 8px; }
+        #manualPdf p, #manualPdf li { font-size: 12px; line-height: 1.6; }
+        @keyframes gateBookOpen {
+            from { opacity: 0; transform: rotateX(60deg) rotateY(-28deg) scale(.76); }
+            to { opacity: 1; transform: rotateX(0deg) rotateY(0deg) scale(1); }
+        }
+        @keyframes pageFlip {
+            0% { transform: rotateX(5deg) rotateY(-8deg); }
+            48% { transform: rotateX(8deg) rotateY(-24deg) translateX(18px); }
+            100% { transform: rotateX(5deg) rotateY(-8deg); }
+        }
+        @media (max-width: 980px) {
+            .book-grid { grid-template-columns: 1fr; }
+            .book-spread { grid-template-columns: 1fr; }
+            .book-page.left { border-right: none; border-bottom: 1px solid rgba(15,23,42,0.16); }
+            .book, .book:hover { transform: none; }
+            .surajit-panel { position: relative; top: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div id="languageGate" class="language-gate">
+        <div class="gate-book">
+            <h2>User Manual</h2>
+            <p>Choose language. Feature names remain in English; details will change by language.</p>
+            <div class="gate-actions">
+                <button class="btn btn-primary" onclick="setLanguage('en')">English</button>
+                <button class="btn btn-gold" onclick="setLanguage('bn')">বাংলা</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="manual-shell">
+        <div class="manual-top">
+            <div>
+                <h1>Paul Automobile User Manual</h1>
+                <p>Secure access details stay hidden in this guide.</p>
+            </div>
+            <div class="top-actions">
+                <a class="btn" href="home.html"><i class="material-icons-round">arrow_back</i>Dashboard</a>
+                <button class="btn btn-primary" onclick="setLanguage('en')">English</button>
+                <button class="btn btn-gold" onclick="setLanguage('bn')">বাংলা</button>
+                <button class="btn btn-green" onclick="downloadManualPDF()"><i class="material-icons-round">picture_as_pdf</i>PDF Download</button>
+            </div>
+        </div>
+
+        <div class="book-grid">
+            <section class="book-stage">
+                <div id="manualBook" class="book">
+                    <div class="book-spread">
+                        <article class="book-page left" id="leftPage"></article>
+                        <article class="book-page right" id="rightPage"></article>
+                    </div>
+                </div>
+                <div class="book-nav">
+                    <button class="btn" onclick="prevSpread()"><i class="material-icons-round">chevron_left</i>Previous</button>
+                    <button class="btn btn-primary" onclick="nextSpread()">Next<i class="material-icons-round">chevron_right</i></button>
+                </div>
+            </section>
+
+            <aside class="surajit-panel">
+                <div class="surajit-head">
+                    <div class="surajit-avatar"></div>
+                    <div>
+                        <h3>AI Talk: Surajit</h3>
+                        <p>Manual guide assistant</p>
+                    </div>
+                </div>
+                <div id="surajitChat" class="surajit-chat"></div>
+                <div class="surajit-ask">
+                    <input id="surajitQuestion" type="text" placeholder="Ask Surajit about any feature..." onkeydown="if(event.key === 'Enter') askSurajit()">
+                    <button class="btn btn-primary" onclick="askSurajit()">Ask</button>
+                </div>
+                <div class="ask-hint">Example: billing kivabe kaj kore, Is GST report available, low stock PO ache?</div>
+                <div id="topicList" class="topic-list"></div>
+            </aside>
+        </div>
+    </main>
+
+    <div id="manualPdf"></div>
+
+    <script>
+        firebase.initializeApp(AppCore.firebaseConfig);
+        const db = firebase.database();
+        AppCore.requireAuth(["owner", "manager", "billing", "store", "viewer"]);
+        AppCore.requireFeature(db, "userManual");
+        AppCore.applySettingsToNav(db);
+
+        const manualData = [
+            {
+                feature: "Dashboard",
+                shot: "dashboard",
+                en: "The dashboard shows revenue, dues, stock alerts, and business intelligence in one place.",
+                bn: "Dashboard ব্যবসার এক জায়গার control room. এখানে revenue, due, stock warning এবং AI business report একসাথে দেখা যায়।",
+                enSteps: ["Login successfully.", "Open Dashboard.", "Review revenue cards, dues, low stock alerts, and AI recommendations.", "Use action buttons to open payment, invoice, or stock tasks."],
+                bnSteps: ["Login করার পর Dashboard খুলবে।", "Revenue card দেখে daily/monthly/yearly collection বোঝা যায়।", "Due card থেকে pending payment follow-up করা যায়।", "AI report stock, due এবং business health বুঝতে সাহায্য করে।"]
+            },
+            {
+                feature: "Billing",
+                shot: "invoice",
+                en: "Billing creates invoices, calculates GST, saves sales, and deducts stock for parts.",
+                bn: "Billing থেকে invoice তৈরি হয়, GST auto calculate হয়, sale cloud database-এ save হয় এবং parts item হলে stock auto কমে যায়।",
+                enSteps: ["Open Create Invoice.", "Enter customer, vehicle, item, quantity, and rate.", "Check GST and received amount.", "Save, print, download PDF, or share through WhatsApp."],
+                bnSteps: ["Customer এবং vehicle details লিখুন।", "Part বা Labour item line add করুন।", "Qty এবং rate দিলে subtotal/GST/grand total auto হবে।", "Save করলে sale ledger update হবে এবং parts stock কমবে।"]
+            },
+            {
+                feature: "Auto Invoice Number",
+                shot: "invoice",
+                en: "The system reserves invoice numbers by fiscal year to avoid duplicate invoice numbers.",
+                bn: "Auto Invoice Number fiscal year অনুযায়ী serial তৈরি করে, তাই একই invoice number duplicate হওয়ার risk কমে যায়।",
+                enSteps: ["Open Billing.", "The next invoice number appears automatically.", "When saving a new invoice, the counter is reserved in cloud.", "Edited invoices keep their original number."],
+                bnSteps: ["Billing page খুললে next number preview দেখা যায়।", "New invoice save করার সময় cloud counter lock হয়।", "এই number দিয়ে sale record তৈরি হয়।", "Edit mode-এ পুরোনো number বদলায় না, owner চাইলে manually edit করতে পারে।"]
+            },
+            {
+                feature: "Payment & Due Management",
+                shot: "table",
+                en: "Records partial payments and keeps due invoices ready for follow-up.",
+                bn: "Partial payment record করা যায় এবং due invoice follow-up করার জন্য আলাদা list থাকে।",
+                enSteps: ["Open Pro Tools.", "Go to Payments & Dues.", "Click Record Payment.", "Enter amount, mode, and note."],
+                bnSteps: ["Pro Tools থেকে Payments & Dues খুলুন।", "Due invoice row থেকে payment record করুন।", "Amount, payment mode এবং note save করলে received amount update হয়।", "Due clear হলে status paid দেখায়।"]
+            },
+            {
+                feature: "Inventory",
+                shot: "table",
+                en: "Inventory stores part name, part number, model, rack, price, and stock quantity.",
+                bn: "Inventory part name, part number, model, rack location, price এবং quantity store করে।",
+                enSteps: ["Owner creates or edits part details.", "Store staff can use purchase entry for existing parts.", "Low stock is highlighted.", "Excel export is available."],
+                bnSteps: ["Owner/admin new part create বা details edit করতে পারে।", "Part number দিয়ে search করা যায়।", "Low stock row highlight হয়।", "Excel report export করা যায়।"]
+            },
+            {
+                feature: "AI Smart Inventory Import",
+                shot: "table",
+                en: "Imports inventory from Excel, CSV, DOCX, PDF, or TXT and lets the owner review before saving.",
+                bn: "AI Smart Import Excel/CSV/DOCX/PDF/TXT থেকে part list পড়ে review table বানায়। Owner/admin confirm না করলে cloud inventory change হয় না।",
+                enSteps: ["Choose a supported file.", "Click Review Import.", "Check CREATE, UPDATE, or ISSUE rows.", "Owner/admin confirms selected rows."],
+                bnSteps: ["File choose করুন।", "Review Import click করলে column auto detect হয়।", "CREATE মানে new part, UPDATE মানে existing part update, ISSUE মানে missing data।", "Selected row confirm করলে stock ledger এবং audit log update হয়।"]
+            },
+            {
+                feature: "Parts Finder",
+                shot: "dashboard",
+                en: "Searches inventory by vehicle model, part name, or part number.",
+                bn: "Parts Finder vehicle model, part name অথবা part number দিয়ে দ্রুত stock খুঁজে দেয়।",
+                enSteps: ["Open Parts Finder.", "Select model or type search text.", "Read stock, rack, and price.", "Use information for billing or purchase decisions."],
+                bnSteps: ["Model dropdown বা search box ব্যবহার করুন।", "Matching part card দেখা যাবে।", "Qty, rack location এবং price দেখে কাজ করুন।", "Low stock badge দেখলে purchase plan করুন।"]
+            },
+            {
+                feature: "Key Customer",
+                shot: "table",
+                en: "Keeps important customers with phone, vehicle, and address.",
+                bn: "Key Customer গুরুত্বপূর্ণ customer-এর নাম, phone, vehicle এবং address save করে। Phone-এর পাশে Call/WA quick action থাকে।",
+                enSteps: ["Open Key Customer.", "Add customer details.", "Use Call or WA buttons for follow-up.", "Owner/admin can delete records."],
+                bnSteps: ["Name, phone, vehicle, address লিখে add করুন।", "Customer list থেকে quick Call বা WhatsApp করা যায়।", "VIP customer follow-up সহজ হয়।", "Delete only owner/admin করতে পারে।"]
+            },
+            {
+                feature: "Supplier & Purchase",
+                shot: "table",
+                en: "Records supplier details and purchase stock-in entries.",
+                bn: "Supplier & Purchase supplier master এবং stock-in purchase entry manage করে।",
+                enSteps: ["Owner saves supplier details.", "Select supplier and enter purchased part.", "Existing stock increases.", "Purchase record and stock ledger are created."],
+                bnSteps: ["Owner/admin supplier details save করে।", "Purchase entry-তে supplier, part, qty, buying/selling price দিন।", "Existing part হলে stock add হয়।", "Purchase ledger এবং stock ledger update হয়।"]
+            },
+            {
+                feature: "Stock In/Out Ledger",
+                shot: "table",
+                en: "Tracks every stock movement from invoice, purchase, import, edit, merge, and delete.",
+                bn: "Stock Ledger প্রতিটি stock movement record রাখে: sale out, purchase in, smart import, manual edit, duplicate merge ইত্যাদি।",
+                enSteps: ["Open Pro Tools.", "Go to Stock Ledger.", "Check type, before quantity, after quantity, and source.", "Use it for audit and stock correction."],
+                bnSteps: ["Stock Ledger tab খুলুন।", "কোন source থেকে stock in/out হয়েছে দেখা যায়।", "Before qty এবং after qty দেখে mistake ধরতে সুবিধা হয়।", "Audit check করার সময় এটি main reference।"]
+            },
+            {
+                feature: "Duplicate Part Merge Assistant",
+                shot: "table",
+                en: "Finds duplicate parts and merges them into one primary inventory item.",
+                bn: "Duplicate Part Merge Assistant same part number বা similar name detect করে এক primary item-এ stock combine করে।",
+                enSteps: ["Open Pro Tools > Duplicate Merge.", "Scan duplicates.", "Choose primary item.", "Owner/admin confirms merge."],
+                bnSteps: ["Duplicate Merge tab খুলুন।", "Scan করলে duplicate group দেখা যাবে।", "কোন item primary থাকবে select করুন।", "Merge করলে duplicate records remove হয় এবং total qty primary item-এ যায়।"]
+            },
+            {
+                feature: "GST Purchase / Sales Report",
+                shot: "table",
+                en: "Calculates sales output GST, purchase input GST, and net payable for a month.",
+                bn: "GST Report selected month-এর sales output GST, purchase input GST এবং net payable হিসাব করে।",
+                enSteps: ["Open GST Report.", "Select month and GST rate.", "Generate report.", "Export CSV if needed."],
+                bnSteps: ["Month select করুন।", "GST rate default 18%, দরকার হলে বদলান।", "Generate করলে sales এবং purchase row দেখা যাবে।", "CSV export করে accountant-কে দেওয়া যায়।"]
+            },
+            {
+                feature: "Low-Stock Auto Purchase Order Draft",
+                shot: "table",
+                en: "Suggests reorder quantities based on current stock and sales movement.",
+                bn: "Low-Stock PO current stock এবং sales velocity দেখে কোন part কত order করা উচিত তার draft বানায়।",
+                enSteps: ["Open Low Stock PO.", "Select supplier, minimum stock, and cover days.", "Create draft.", "Save, export CSV, or share via WhatsApp."],
+                bnSteps: ["Supplier select করুন।", "Minimum stock এবং cover days দিন।", "System current qty ও daily use দেখে order qty suggest করে।", "Draft save, CSV export বা WhatsApp share করা যায়।"]
+            },
+            {
+                feature: "PDF Invoice & Share",
+                shot: "invoice",
+                en: "Downloads invoice PDF and shares invoice text or PDF from the billing screen.",
+                bn: "Billing page থেকে invoice PDF download/share করা যায়। WhatsApp invoice text draft-ও তৈরি হয়।",
+                enSteps: ["Complete invoice.", "Click PDF Download or PDF Share.", "Use WhatsApp Invoice for text message.", "Print if physical copy is needed."],
+                bnSteps: ["Invoice details complete করুন।", "PDF Download চাপলে PDF তৈরি হবে।", "PDF Share supported device হলে native share খুলবে।", "WhatsApp Invoice customer message draft করে।"]
+            },
+            {
+                feature: "Backup & Restore",
+                shot: "dashboard",
+                en: "Exports full business data and restores a selected backup file.",
+                bn: "Backup & Restore full cloud data JSON হিসেবে download করে। Restore owner/admin-only, কারণ এটি existing data overwrite করতে পারে।",
+                enSteps: ["Open Pro Tools > Backup.", "Download backup JSON.", "Keep backup safely.", "Restore only when owner/admin confirms."],
+                bnSteps: ["Backup tab থেকে JSON download করুন।", "ফাইল safe জায়গায় রাখুন।", "Restore করলে matching database path overwrite হতে পারে।", "তাই restore owner/admin ছাড়া কেউ করতে পারে না।"]
+            },
+            {
+                feature: "Audit Log",
+                shot: "table",
+                en: "Shows important actions such as login, invoice, payment, stock, user, backup, and merge events.",
+                bn: "Audit Log app-এর important action history রাখে: login, invoice, payment, stock, user change, backup, duplicate merge ইত্যাদি।",
+                enSteps: ["Open Pro Tools > Audit Log.", "Review date, user, role, action, and details.", "Use it to verify who changed what.", "Only owner/admin can view it."],
+                bnSteps: ["Audit Log tab খুলুন।", "Date, user, role, action এবং details দেখুন।", "কোন পরিবর্তন কে করেছে বোঝা যায়।", "Sensitive বলে owner/admin-only।"]
+            },
+            {
+                feature: "Users & Roles",
+                shot: "table",
+                en: "Owner/admin creates staff logins and assigns roles.",
+                bn: "Users & Roles থেকে owner/admin staff login create করে role assign করে। Secure access field manual-এ দেখানো হয় না।",
+                enSteps: ["Open Pro Tools > Users & Roles.", "Enter staff name, display name, role, and secure access field.", "Save user.", "Disable staff login when needed."],
+                bnSteps: ["User details লিখুন।", "Role choose করুন: owner, manager, billing, store, viewer।", "Secure access field set করে save করুন।", "Need হলে user disable করা যায়।"]
+            },
+            {
+                feature: "Offline Mode",
+                shot: "dashboard",
+                en: "Saves supported work into an offline queue and syncs when internet returns.",
+                bn: "Offline Mode internet না থাকলে supported write offline queue-তে রাখে এবং online হলে sync করার চেষ্টা করে।",
+                enSteps: ["Use supported save actions while offline.", "The app queues the write.", "When online, queued writes sync.", "Check audit and data after reconnecting."],
+                bnSteps: ["Internet না থাকলে supported invoice/payment write queue হয়।", "Online হলে app cloud sync করার চেষ্টা করে।", "Sync হওয়ার পর ledger/audit check করুন।", "Conflict হলে owner/admin data verify করবে।"]
+            }
+        ];
+
+        manualData.splice(0, manualData.length, ...[
+            {
+                feature: "First Login & Navigation",
+                shot: "dashboard",
+                en: "Start here: login, open the correct page from the sidebar, and understand which login role can do which work.",
+                bn: "শুরু করার নিয়ম: প্রথমে login করুন, তারপর sidebar বা dashboard button থেকে কাজের page খুলুন। কোন login কোন কাজ করতে পারবে তা role অনুযায়ী control হয়।",
+                enSteps: ["Open index.html and enter the username and password given by owner/admin.", "Click Login. If access is correct, Dashboard opens automatically.", "Use the left sidebar for Dashboard, Create Invoice, Inventory, Parts Finder, Key Customer, Pro Tools, and User Manual.", "If a menu is hidden, the owner may have turned that feature off from Developer Options.", "Owner has full access. Manager gets daily business tools. Billing staff handles invoice and dues. Store staff handles stock. Viewer can only check allowed information.", "Use Logout from the sidebar when the work is complete.", "Never share password or secure access details in the manual, WhatsApp, or printed copy.", "If a page says permission denied, login with the correct role or ask owner/admin to change the role."],
+                bnSteps: ["`index.html` খুলে owner/admin যে username ও password দিয়েছে সেটি লিখুন।", "Login click করলে access ঠিক থাকলে Dashboard খুলবে।", "বাম পাশের sidebar থেকে Dashboard, Create Invoice, Inventory, Parts Finder, Key Customer, Pro Tools, User Manual খুলতে পারবেন।", "কোনো menu না দেখালে বুঝবেন owner Developer Options থেকে feature off করে রেখেছে বা আপনার role-এ permission নেই।", "Owner সব কাজ করতে পারে। Manager business tool চালাতে পারে। Billing staff bill ও due manage করে। Store staff stock/purchase করে। Viewer শুধু অনুমতি পাওয়া তথ্য দেখতে পারে।", "কাজ শেষ হলে sidebar-এর Logout চাপুন।", "Password বা secure access detail কখনও manual, print বা WhatsApp-এ লিখবেন না।", "Permission denied দেখালে সঠিক role দিয়ে login করুন অথবা owner/admin-কে role change করতে বলুন।"]
+            },
+            {
+                feature: "Dashboard",
+                shot: "dashboard",
+                en: "Dashboard is the daily control room for revenue, dues, stock risk, AI business report, invoice ledger, and quick links.",
+                bn: "Dashboard হলো দৈনিক control room। এখানে revenue, due, stock risk, AI business report, invoice ledger এবং quick link এক জায়গায় দেখা যায়।",
+                enSteps: ["After login, Dashboard opens automatically. You can also click Dashboard in the sidebar.", "Read Today Yield for today's collection and Monthly Revenue for current month sales.", "Click the Total Due card to open pending customer due details.", "Use AI Business Report > Refresh to recalculate current business summary.", "Check Low Stock Prediction to know which parts are close to stock-out.", "Use Invoice Ledger search box to find invoice number, customer, or vehicle.", "Use Edit only when owner/admin needs to correct a saved invoice.", "Use Payment/Return/Cancel actions carefully because they affect due and audit records.", "Use ADMIN for owner-only secure terminal and USER MANUAL for this guide.", "Use DEVELOPER OPTIONS to open advanced control settings."],
+                bnSteps: ["Login করার পর Dashboard নিজে খুলবে; sidebar থেকে Dashboard চাপলেও খুলবে।", "Today Yield দেখে আজকের collection বুঝবেন, Monthly Revenue দেখে চলতি মাসের bill amount বুঝবেন।", "Total Due card-এ click করলে pending due customer list খুলবে।", "AI Business Report-এর Refresh চাপলে business summary নতুন করে হিসাব হবে।", "Low Stock Prediction দেখে কোন part শেষ হতে চলেছে তা বুঝবেন।", "Invoice Ledger search box-এ invoice number, customer name বা vehicle number লিখে bill খুঁজুন।", "Saved invoice edit করতে হলে owner/admin access লাগবে; ভুল না থাকলে edit করবেন না।", "Payment, Return, Cancel action করলে due এবং audit log update হয়, তাই আগে invoice check করুন।", "ADMIN button owner-only secure terminal খুলবে।", "DEVELOPER OPTIONS button advanced settings control খুলবে।"]
+            },
+            {
+                feature: "Billing",
+                shot: "invoice",
+                en: "Billing creates parts/labour invoices, calculates totals and GST, saves sales, records received amount, and deducts sold parts from stock.",
+                bn: "Billing page থেকে parts/labour invoice বানানো হয়। Total, GST, received amount, due, sale record এবং parts stock deduction এখানে control হয়।",
+                enSteps: ["Open Dashboard > Create Invoice, then choose Parts Invoice or Labour & Parts Invoice.", "Check Invoice Type at the top: TAX INVOICE, LABOUR INVOICE, PARTS INVOICE, or ESTIMATE.", "Enter customer name, contact/address, vehicle model, and registration/chassis number.", "For a part line, keep Type as Part and type/select Part No. Existing inventory will fill part name and rate automatically.", "For labour work, change Type to Labour. Part No. becomes not required.", "Enter Qty and Rate. Row Total, Parts Amount, Labour Amount, Sub Total, GST, Grand Total, and Balance Due update automatically.", "Turn Labour GST checkbox on/off only when the bill needs GST on labour.", "Enter Amount Received and Payment Mode. If received is less than grand total, the bill remains due.", "Click PRINT & SAVE TO CLOUD. The sale is saved, payment is recorded, and part stock is reduced.", "Use PDF DOWNLOAD, PDF SHARE, or WHATSAPP INVOICE after checking all details."],
+                bnSteps: ["Dashboard > Create Invoice খুলুন, তারপর Parts Invoice বা Labour & Parts Invoice select করুন।", "উপরে Invoice Type check করুন: TAX INVOICE, LABOUR INVOICE, PARTS INVOICE বা ESTIMATE।", "Customer name, contact/address, vehicle model, registration/chassis number লিখুন।", "Part bill হলে Type `Part` রাখুন এবং Part No. লিখুন/লিস্ট থেকে select করুন; inventory-তে থাকলে name ও rate auto আসবে।", "Labour কাজ হলে Type `Labour` করুন; Part No. দরকার হবে না।", "Qty ও Rate লিখলে Row Total, Parts Amount, Labour Amount, Sub Total, GST, Grand Total, Balance Due auto update হবে।", "Labour GST checkbox শুধু labour-এর উপর GST লাগবে কি না সেটি control করে।", "Amount Received লিখুন এবং Payment Mode select করুন। Grand total-এর কম received হলে due থাকবে।", "PRINT & SAVE TO CLOUD চাপলে sale save হবে, initial payment save হবে এবং part item হলে stock কমবে।", "PDF DOWNLOAD, PDF SHARE বা WHATSAPP INVOICE করার আগে invoice number, customer, vehicle ও amount মিলিয়ে নিন।"]
+            },
+            {
+                feature: "Auto Invoice Number",
+                shot: "invoice",
+                en: "Invoice numbers are generated by fiscal year and saved with a cloud counter to reduce duplicate numbers.",
+                bn: "Invoice number fiscal year অনুযায়ী auto তৈরি হয় এবং cloud counter দিয়ে reserve হয়, তাই duplicate number হওয়ার risk কমে।",
+                enSteps: ["Open Billing. The next invoice number appears in Inv No automatically.", "If it is a new invoice, leave the preview number as it is and save normally.", "When PRINT & SAVE TO CLOUD is clicked, the system reserves the final number.", "The format uses the prefix from Developer Options, fiscal year, and 4-digit serial.", "If editing an old invoice, the original invoice number remains unchanged.", "Owner/admin may manually change invoice number only when required.", "If internet is down, verify the final number after sync.", "Never reuse a cancelled invoice number for a new sale without owner approval."],
+                bnSteps: ["Billing খুললে Inv No field-এ next invoice number preview দেখাবে।", "New invoice হলে preview number 그대로 রেখে save করুন।", "PRINT & SAVE TO CLOUD চাপলে system cloud counter থেকে final number reserve করবে।", "Number format Developer Options-এর prefix, fiscal year এবং 4 digit serial দিয়ে তৈরি হয়।", "Old invoice edit করলে আগের invoice number একই থাকবে।", "শুধু owner/admin দরকার হলে manually number বদলাবে।", "Internet off থাকলে sync হওয়ার পর final invoice number verify করুন।", "Cancelled bill-এর number নতুন bill-এ reuse করবেন না, আগে owner approval নিন।"]
+            },
+            {
+                feature: "Payment & Due Management",
+                shot: "table",
+                en: "Use this to record later payments against invoices and keep the due list clean.",
+                bn: "যে bill-এর টাকা পরে আসে, সেটি Payment & Dues থেকে receive করে due list পরিষ্কার রাখা যায়।",
+                enSteps: ["Open Pro Tools from the sidebar.", "The Payments & Dues tab opens by default.", "Find the invoice row by invoice number, customer, total, received, and due amount.", "Click Record Payment on the correct row.", "Enter payment amount. The default amount is usually the pending due.", "Enter payment mode such as Cash, UPI, Bank Transfer, Card, or Credit note.", "Enter a short note if needed, for example received by UPI or part payment.", "After saving, Received Amount and Due Amount update in the sale record.", "If due becomes zero, the invoice no longer appears in pending dues.", "Check Audit Log if you need to confirm who received the payment."],
+                bnSteps: ["Sidebar থেকে Pro Tools খুলুন।", "Payments & Dues tab default ভাবে খুলবে।", "Invoice number, customer, total, received এবং due amount দেখে সঠিক row খুঁজুন।", "সঠিক row-এর Record Payment চাপুন।", "Payment amount লিখুন; সাধারণত prompt-এ pending due amount দেখাবে।", "Payment mode লিখুন: Cash, UPI, Bank Transfer, Card ইত্যাদি।", "Need হলে short note লিখুন, যেমন UPI received বা part payment।", "Save হলে sale record-এর received amount ও due amount update হবে।", "Due zero হলে invoice pending due list থেকে চলে যাবে।", "কে payment receive করেছে জানতে Audit Log দেখুন।"]
+            },
+            {
+                feature: "Inventory",
+                shot: "table",
+                en: "Inventory stores the master part list: name, part number, vehicle model, rack, GST-included price, and quantity.",
+                bn: "Inventory হলো master part list। এখানে part name, part number, vehicle model, rack location, GST included price এবং quantity থাকে।",
+                enSteps: ["Open Inventory from the sidebar.", "To add a part, fill Part Name, Part Number, Vehicle Model, Rack Location, Price (GST Included), and Qty.", "Click SAVE PART. The part is saved to cloud inventory.", "To edit, click EDIT on the part row. Fields load at the top.", "Change the required value and click UPDATE PART.", "To delete, click DEL only after confirming the part is no longer needed.", "Use Quick Search to find part by name, number, model, or rack.", "Low quantity rows are highlighted based on Developer Options low-stock threshold.", "Click EXCEL REPORT to export inventory for checking or sharing.", "Use Supplier & Purchase for real stock-in purchase entries, because it also creates stock ledger history."],
+                bnSteps: ["Sidebar থেকে Inventory খুলুন।", "New part add করতে Part Name, Part Number, Vehicle Model, Rack Location, Price (GST Included), Qty লিখুন।", "SAVE PART চাপলে part cloud inventory-তে save হবে।", "Existing part edit করতে row-এর EDIT চাপুন; উপরের field-এ data চলে আসবে।", "যা বদলাতে হবে বদলে UPDATE PART চাপুন।", "DEL চাপার আগে নিশ্চিত হন part আর দরকার নেই; delete করলে record চলে যাবে।", "Quick Search box দিয়ে name, number, model বা rack দিয়ে part খুঁজুন।", "Qty কম হলে row highlight হবে; threshold Developer Options থেকে control করা যায়।", "EXCEL REPORT চাপলে inventory report export হবে।", "বাস্তব purchase stock-in করতে Supplier & Purchase ব্যবহার করুন, কারণ এতে stock ledger history তৈরি হয়।"]
+            },
+            {
+                feature: "AI Smart Inventory Import",
+                shot: "table",
+                en: "Smart Import reads Excel, CSV, DOCX, PDF, or TXT inventory files and lets owner/admin review changes before saving.",
+                bn: "AI Smart Inventory Import Excel, CSV, DOCX, PDF বা TXT file থেকে part list পড়ে review table বানায়। Confirm না করা পর্যন্ত cloud inventory বদলায় না।",
+                enSteps: ["Open Inventory and go to AI Smart Inventory Import.", "Click Choose File and select Excel, CSV, DOCX, PDF, or TXT.", "Choose Stock Mode: Set stock to file qty or Add file qty to stock.", "Click Review Import. The system detects columns such as part name, part number, model, rack, price, and qty.", "Check each review row: CREATE means new item, UPDATE means existing item, ISSUE means missing or doubtful data.", "Untick any row that should not be imported.", "Correct the source file if many rows show ISSUE, then review again.", "Owner/admin clicks Confirm Selected to write selected rows to cloud inventory.", "Stock ledger and audit log are updated for confirmed stock changes.", "Use this feature for bulk entry, not for single urgent stock-in."],
+                bnSteps: ["Inventory page-এ AI Smart Inventory Import section খুলুন।", "Choose File চাপুন এবং Excel, CSV, DOCX, PDF বা TXT file select করুন।", "Stock Mode choose করুন: file qty দিয়ে stock set করবেন, নাকি existing stock-এর সঙ্গে add করবেন।", "Review Import চাপলে system part name, part number, model, rack, price, qty column detect করবে।", "Review row দেখুন: CREATE মানে new item, UPDATE মানে existing item update, ISSUE মানে data missing বা doubtful।", "যে row import করতে চান না, তার checkbox untick করুন।", "অনেক ISSUE দেখালে source file ঠিক করে আবার Review Import করুন।", "Owner/admin Confirm Selected চাপলে selected row cloud inventory-তে save হবে।", "Confirmed stock change-এর জন্য stock ledger ও audit log update হবে।", "Single urgent stock-in হলে Smart Import নয়, Supplier & Purchase ব্যবহার করুন।"]
+            },
+            {
+                feature: "Parts Finder",
+                shot: "dashboard",
+                en: "Parts Finder quickly searches available stock by vehicle model, part name, or part number.",
+                bn: "Parts Finder দিয়ে vehicle model, part name বা part number দিয়ে দ্রুত available stock খোঁজা যায়।",
+                enSteps: ["Open Parts Finder from the sidebar.", "Use Filter by Vehicle Model to narrow results to a model.", "Type part name or part number in Quick Search.", "Read the result card for part name, part number, vehicle model, rack location, price, and quantity.", "If QTY badge is red, stock is below low-stock threshold.", "Use rack location to physically locate the part.", "Use part number and price when creating invoice.", "If no result is found, check spelling or confirm that the item is entered in Inventory.", "For stock correction, go to Inventory or Supplier & Purchase instead of editing from Parts Finder."],
+                bnSteps: ["Sidebar থেকে Parts Finder খুলুন।", "Filter by Vehicle Model dropdown দিয়ে model অনুযায়ী result কমান।", "Quick Search-এ part name বা part number লিখুন।", "Result card থেকে part name, part number, vehicle model, rack location, price এবং quantity দেখুন।", "QTY badge red হলে stock low আছে।", "Rack location দেখে দোকানে/গুদামে part খুঁজুন।", "Billing করার সময় part number ও price এখান থেকে মিলিয়ে নিন।", "Result না পেলে spelling check করুন অথবা Inventory-তে part entry আছে কি না দেখুন।", "Stock correction করতে Parts Finder নয়, Inventory বা Supplier & Purchase ব্যবহার করুন।"]
+            },
+            {
+                feature: "Key Customer",
+                shot: "table",
+                en: "Key Customer keeps important customer records with phone, address, and primary vehicle for quick follow-up.",
+                bn: "Key Customer গুরুত্বপূর্ণ customer-এর phone, address এবং primary vehicle save করে quick follow-up সহজ করে।",
+                enSteps: ["Open Key Customer from the sidebar.", "Enter Client Name, Phone Number, Vehicle Number, and Address.", "Click ADD TO VIP. The customer is saved in cloud database.", "The list shows customer name, contact, address, and primary vehicle.", "Use Call button beside phone number for direct call.", "Use WA button for WhatsApp follow-up.", "Click delete only when owner/admin confirms the record should be removed.", "Keep phone number in 10-digit format for reliable Call/WA links.", "Use this page for repeat customers, fleet owners, transport clients, and high-value customers."],
+                bnSteps: ["Sidebar থেকে Key Customer খুলুন।", "Client Name, Phone Number, Vehicle Number এবং Address লিখুন।", "ADD TO VIP চাপলে customer cloud database-এ save হবে।", "List-এ customer name, contact, address এবং primary vehicle দেখা যাবে।", "Phone number-এর পাশে Call চাপলে সরাসরি call হবে।", "WA চাপলে WhatsApp follow-up খুলবে।", "Record delete করার আগে owner/admin confirm করুন।", "Call/WA link ঠিক রাখতে phone number 10 digit format-এ রাখুন।", "Repeat customer, fleet owner, transport client এবং high-value customer এখানে রাখুন।"]
+            },
+            {
+                feature: "Supplier & Purchase",
+                shot: "table",
+                en: "Supplier & Purchase records vendors and creates stock-in entries when parts are purchased.",
+                bn: "Supplier & Purchase vendor/supplier data রাখে এবং purchase হলে stock-in entry তৈরি করে।",
+                enSteps: ["Open Pro Tools and click Suppliers & Purchase.", "First save supplier details: name, phone, GST/code, and address.", "In Purchase Entry, select supplier from the dropdown.", "Enter Part Name, Part Number, Vehicle Model, Rack Location, Qty In, Buying Price, and Selling Price.", "Click Record Purchase & Update Stock.", "If the part number already exists, stock quantity increases.", "If the part is new, owner/admin can create it in inventory from this purchase.", "A purchase record is saved with supplier, qty, buying price, selling price, and total cost.", "Stock In/Out Ledger receives a PURCHASE_IN entry with before and after quantity.", "Use this page whenever parts physically come into stock."],
+                bnSteps: ["Pro Tools খুলে Suppliers & Purchase tab চাপুন।", "আগে supplier details save করুন: name, phone, GST/code, address।", "Purchase Entry-তে dropdown থেকে supplier select করুন।", "Part Name, Part Number, Vehicle Model, Rack Location, Qty In, Buying Price, Selling Price লিখুন।", "Record Purchase & Update Stock চাপুন।", "Part number আগে থেকে থাকলে existing stock quantity বাড়বে।", "নতুন part হলে owner/admin purchase থেকেই inventory item create করতে পারবে।", "Purchase record supplier, qty, buying price, selling price, total cost সহ save হবে।", "Stock In/Out Ledger-এ PURCHASE_IN entry তৈরি হবে এবং before/after qty দেখা যাবে।", "বাস্তবে part stock-এ ঢুকলে এই page ব্যবহার করুন।"]
+            },
+            {
+                feature: "Stock In/Out Ledger",
+                shot: "table",
+                en: "Stock Ledger is the audit trail for every stock movement: purchase in, invoice out, import, merge, and correction.",
+                bn: "Stock In/Out Ledger প্রতিটি stock movement-এর history। Purchase in, invoice out, import, merge এবং correction এখানে audit হয়।",
+                enSteps: ["Open Pro Tools and click Stock Ledger.", "Each row shows Date, Type, Part, In, Out, Before, After, and Source.", "PURCHASE_IN means stock was added from purchase.", "SALE_OUT means stock was deducted from invoice.", "SALE_OUT_UNMATCHED means invoice item did not match inventory correctly.", "DUPLICATE_MERGE means duplicate item records were combined.", "Use Before and After quantity to find stock mistakes.", "Use Source and Source ID to trace the exact invoice, purchase, or process.", "Do not manually delete stock ledger rows; use them as audit proof.", "If stock is wrong, correct Inventory/Purchase process and keep a note."],
+                bnSteps: ["Pro Tools খুলে Stock Ledger tab চাপুন।", "প্রতিটি row-তে Date, Type, Part, In, Out, Before, After এবং Source থাকে।", "PURCHASE_IN মানে purchase থেকে stock ঢুকেছে।", "SALE_OUT মানে invoice save হওয়ায় stock কমেছে।", "SALE_OUT_UNMATCHED মানে invoice item inventory-এর সঙ্গে ঠিক match হয়নি।", "DUPLICATE_MERGE মানে duplicate item এক করা হয়েছে।", "Before এবং After qty দেখে stock mistake ধরা যায়।", "Source ও Source ID দেখে কোন invoice/purchase/process থেকে movement হয়েছে বোঝা যায়।", "Ledger row manually delete করবেন না; এটা audit proof।", "Stock ভুল হলে Inventory/Purchase process ঠিক করে note রাখুন।"]
+            },
+            {
+                feature: "Duplicate Part Merge Assistant",
+                shot: "table",
+                en: "Duplicate Merge finds same part numbers or similar part names and combines them into one primary inventory record.",
+                bn: "Duplicate Merge same part number বা similar part name detect করে এক primary inventory record-এ combine করে।",
+                enSteps: ["Open Pro Tools and click Duplicate Merge.", "Click Scan Duplicates.", "Review the Reason column: same part number or similar part name.", "Check all possible duplicate items, their qty, and rack location.", "Choose which item should remain in Keep Primary.", "Click Merge only if you are sure the items are the same actual part.", "Owner/admin confirmation is required.", "The primary item keeps combined quantity.", "Other duplicate records are removed from inventory.", "Stock Ledger and Audit Log record the merge."],
+                bnSteps: ["Pro Tools খুলে Duplicate Merge tab চাপুন।", "Scan Duplicates চাপুন।", "Reason column দেখুন: same part number বা similar part name।", "Possible duplicate item, qty এবং rack location মিলিয়ে দেখুন।", "Keep Primary dropdown থেকে কোন item থাকবে select করুন।", "সবগুলো একই actual part হলে তবেই Merge চাপুন।", "Owner/admin confirmation লাগবে।", "Primary item-এ total quantity add হবে।", "অন্য duplicate record inventory থেকে remove হবে।", "Stock Ledger ও Audit Log-এ merge history থাকবে।"]
+            },
+            {
+                feature: "GST Purchase / Sales Report",
+                shot: "table",
+                en: "GST Report compares sales output GST and purchase input GST for a selected month.",
+                bn: "GST Report selected month-এর sales output GST এবং purchase input GST হিসাব করে net payable দেখায়।",
+                enSteps: ["Open Pro Tools and click GST Report.", "Select Report Month.", "Check GST Rate. Developer Options default can set it, but you may change it for the report.", "Click Generate Report.", "Read Sales Taxable, Output GST, Input GST, and Net Payable cards.", "Review table rows for Sale and Purchase entries.", "Click Export CSV when accountant needs a file.", "Cancelled invoices are ignored in report calculation.", "If purchase data is missing, first enter purchase records from Suppliers & Purchase.", "Always verify GST report with accountant before filing."],
+                bnSteps: ["Pro Tools খুলে GST Report tab চাপুন।", "Report Month select করুন।", "GST Rate check করুন; Developer Options default দিতে পারে, দরকার হলে report-এর জন্য বদলান।", "Generate Report চাপুন।", "Sales Taxable, Output GST, Input GST, Net Payable card পড়ুন।", "Table row-তে Sale ও Purchase entry verify করুন।", "Accountant-কে দিতে হলে Export CSV চাপুন।", "Cancelled invoice report calculation-এ ধরা হয় না।", "Purchase data না থাকলে আগে Suppliers & Purchase থেকে purchase entry করুন।", "GST filing-এর আগে accountant দিয়ে final verify করান।"]
+            },
+            {
+                feature: "Low-Stock Auto Purchase Order Draft",
+                shot: "table",
+                en: "Low-Stock PO suggests which parts to reorder based on current quantity and recent sales movement.",
+                bn: "Low-Stock PO current qty এবং recent sales movement দেখে কোন part reorder করা দরকার তা suggest করে।",
+                enSteps: ["Open Pro Tools and click Low Stock PO.", "Select Supplier if you want WhatsApp sharing to a vendor.", "Set Minimum Stock. This may come from Developer Options default.", "Set Cover Days, for example 21 days.", "Click Create Draft.", "Review Current Qty, Daily Use, Days Left, Order Qty, and Reason.", "Click Save Draft to store the purchase order draft.", "Click Export CSV to make a file for checking or ordering.", "Click WhatsApp Supplier only after selecting a supplier with phone number.", "Use the draft as a suggestion; owner/store staff should verify before ordering."],
+                bnSteps: ["Pro Tools খুলে Low Stock PO tab চাপুন।", "Vendor-কে WhatsApp করতে চাইলে Supplier select করুন।", "Minimum Stock দিন; default Developer Options থেকে আসতে পারে।", "Cover Days দিন, যেমন 21 দিন।", "Create Draft চাপুন।", "Current Qty, Daily Use, Days Left, Order Qty এবং Reason দেখে item verify করুন।", "Save Draft চাপলে purchase order draft save হবে।", "Export CSV চাপলে file তৈরি হবে।", "WhatsApp Supplier চাপার আগে supplier phone number আছে কি না দেখুন।", "Draft suggestion হিসেবে ব্যবহার করুন; order করার আগে owner/store staff final check করবে।"]
+            },
+            {
+                feature: "PDF Invoice & Share",
+                shot: "invoice",
+                en: "Use PDF and WhatsApp actions after invoice details are checked and totals are correct.",
+                bn: "Invoice details ও total ঠিক আছে নিশ্চিত হওয়ার পর PDF ও WhatsApp action ব্যবহার করুন।",
+                enSteps: ["Complete the invoice fields and line items.", "Click calculate-sensitive fields such as Qty, Rate, GST, and Received Amount by entering correct values.", "Click PDF DOWNLOAD to save a PDF copy of the invoice.", "Click PDF SHARE on supported devices to open native share options.", "If PDF share is not supported, the app downloads PDF and opens WhatsApp text draft.", "Click WHATSAPP INVOICE to send text summary to customer.", "If customer contact has no phone number, the app asks whether to open WhatsApp anyway.", "Click BACK TO HOME after finishing.", "Printed and shared copies should be checked for invoice number, customer, vehicle, total, received, and due."],
+                bnSteps: ["Invoice fields এবং line item complete করুন।", "Qty, Rate, GST checkbox, Received Amount ঠিক আছে কি না দেখে নিন।", "PDF DOWNLOAD চাপলে invoice PDF save হবে।", "PDF SHARE supported device-এ native share option খুলবে।", "PDF share support না থাকলে app PDF download করে WhatsApp text draft খুলতে পারে।", "WHATSAPP INVOICE চাপলে customer-কে text summary পাঠানোর draft খুলবে।", "Customer contact-এ phone না থাকলে app confirm করবে WhatsApp খুলবে কি না।", "কাজ শেষ হলে BACK TO HOME চাপুন।", "Print/share করার আগে invoice number, customer, vehicle, total, received এবং due মিলিয়ে নিন।"]
+            },
+            {
+                feature: "Admin Terminal",
+                shot: "dashboard",
+                en: "Admin Terminal is an owner-only secure vault screen for sensitive control data. This manual explains the workflow but never exposes secure access details.",
+                bn: "Admin Terminal owner-only secure vault screen। এই manual workflow বোঝায়, কিন্তু secure access detail প্রকাশ করে না।",
+                enSteps: ["Open Dashboard and click ADMIN.", "The secure scanner screen starts.", "Only owner login can access this page.", "Follow the owner-approved security protocol on screen.", "If access is denied, the system disconnects and returns to login.", "When access is granted, the secure terminal opens.", "Use Developer Option Check inside the terminal to view or change Developer Options login email/password.", "Use other vault cards only for protected admin/vault information.", "Do not screenshot or print sensitive credential data.", "Use DISCONNECT to leave the terminal."],
+                bnSteps: ["Dashboard থেকে ADMIN চাপুন।", "Secure scanner screen শুরু হবে।", "এই page শুধু owner login দিয়ে access করা যায়।", "Screen-এর owner-approved security protocol follow করুন।", "Access denied হলে system disconnect করে login page-এ ফিরিয়ে দেবে।", "Access granted হলে secure terminal খুলবে।", "Terminal-এর Developer Option Check থেকে Developer Options login email/password দেখা বা change করা যাবে।", "অন্য vault card শুধু protected admin/vault information-এর জন্য ব্যবহার করুন।", "Sensitive credential data screenshot/print/share করবেন না।", "কাজ শেষ হলে DISCONNECT চাপুন।"]
+            },
+            {
+                feature: "Developer Options",
+                shot: "table",
+                en: "Developer Options is a separate Dashboard-only advanced control page with its own cinematic email/password unlock. It can edit settings, feature switches, records, and raw storage paths.",
+                bn: "Developer Options হলো Dashboard-only আলাদা advanced control page। এতে আলাদা cinematic email/password login আছে এবং এখান থেকে settings, feature switch, saved record ও raw storage path edit করা যায়।",
+                enSteps: ["Open Dashboard and click DEVELOPER OPTIONS. It is not inside Pro Tools.", "The cinematic Developer Options login screen opens.", "Enter the developer email ID and password maintained by owner/admin.", "After unlock, Control Overview shows the main editable data areas.", "Business & Invoice changes business name, GSTIN, bank, UPI, invoice prefix, GST percent, low-stock qty, payment modes, and theme colors.", "Feature Matrix turns Dashboard, Billing, Inventory, Parts Finder, Key Customer, Pro Tools, Manual, Smart Import, Backup, Audit, and Users on/off for staff.", "A-Z Data Editor lets you select any storage path such as sales, inventory, key_customers, payments, purchases, suppliers, users, vault, settings, or stock_ledger.", "Load a record, edit JSON, then Save JSON to change invoice data, part number, part name, rack, stock qty, customer details, supplier data, payment data, or any saved storage value.", "Global Search searches across storage paths for invoice number, part number, customer, phone, vehicle, or other text.", "Developer Credentials lets owner/admin change the Developer Options email/password; the same credential can also be changed from Admin Terminal > Developer Option Check."],
+                bnSteps: ["Dashboard থেকে DEVELOPER OPTIONS চাপুন। এটি Pro Tools-এর মধ্যে নেই।", "Cinematic Developer Options login screen খুলবে।", "Owner/admin যে developer email ID এবং password maintain করে সেটি লিখুন।", "Unlock হলে Control Overview-তে editable data area দেখা যাবে।", "Business & Invoice থেকে business name, GSTIN, bank, UPI, invoice prefix, GST percent, low-stock qty, payment modes এবং theme colors বদলানো যায়।", "Feature Matrix থেকে Dashboard, Billing, Inventory, Parts Finder, Key Customer, Pro Tools, Manual, Smart Import, Backup, Audit এবং Users staff-এর জন্য on/off করা যায়।", "A-Z Data Editor থেকে sales, inventory, key_customers, payments, purchases, suppliers, users, vault, settings, stock_ledger সহ যেকোনো storage path select করা যায়।", "Record load করে JSON edit করে Save JSON চাপলে invoice data, part number, part name, rack, stock qty, customer detail, supplier data, payment data বা saved storage value বদলানো যায়।", "Global Search দিয়ে invoice number, part number, customer, phone, vehicle বা অন্য text সব storage path-এ search করা যায়।", "Developer Credentials থেকে Developer Options email/password change করা যায়; একই credential Admin Terminal > Developer Option Check থেকেও দেখা/বদলানো যায়।"]
+            },
+            {
+                feature: "Backup & Restore",
+                shot: "dashboard",
+                en: "Backup downloads full business data as JSON, and Restore writes selected backup data back to cloud.",
+                bn: "Backup full business data JSON হিসেবে download করে। Restore selected backup data cloud database-এ ফেরত লিখে দেয়।",
+                enSteps: ["Open Pro Tools and click Backup & Restore.", "Click Download Full Backup JSON.", "Keep the downloaded file in a safe place.", "Backup includes sales, inventory, purchases, suppliers, users, settings, audit paths, and other app data.", "To restore, choose the JSON file with the file input.", "Click Restore Selected Backup.", "Confirm only after understanding that matching cloud paths may be overwritten.", "Only owner/admin should restore.", "After restore, check Dashboard, Inventory, Sales, Users, and Audit Log.", "Take a fresh backup before restoring old data."],
+                bnSteps: ["Pro Tools খুলে Backup & Restore tab চাপুন।", "Download Full Backup JSON চাপুন।", "Downloaded file নিরাপদ জায়গায় রাখুন।", "Backup-এ sales, inventory, purchases, suppliers, users, settings, audit paths এবং app data থাকে।", "Restore করতে file input থেকে JSON backup select করুন।", "Restore Selected Backup চাপুন।", "Cloud path overwrite হতে পারে বুঝে তারপর confirm করুন।", "Restore শুধু owner/admin করবে।", "Restore-এর পর Dashboard, Inventory, Sales, Users এবং Audit Log check করুন।", "Old data restore করার আগে fresh backup নিন।"]
+            },
+            {
+                feature: "Audit Log",
+                shot: "table",
+                en: "Audit Log shows who did important actions such as login, invoice save, payment, purchase, stock change, user change, backup, and developer settings.",
+                bn: "Audit Log দেখায় কে login, invoice save, payment, purchase, stock change, user change, backup এবং developer settings change করেছে।",
+                enSteps: ["Open Pro Tools and click Audit Log.", "Read Date, User, Role, Action, and Details.", "Use Date to know when the action happened.", "Use User and Role to know who did it.", "Use Action to identify the work type, such as INVOICE_CREATED or PAYMENT_RECORDED.", "Use Details to check invoice number, amount, part number, supplier, or changed setting.", "Audit Log is owner/admin-only because it may contain sensitive business history.", "Do not edit audit data manually.", "Use audit records to resolve disputes and find mistakes.", "If a change looks wrong, check the matching invoice, stock ledger, or settings page."],
+                bnSteps: ["Pro Tools খুলে Audit Log tab চাপুন।", "Date, User, Role, Action এবং Details পড়ুন।", "Date দেখে কখন কাজ হয়েছে বুঝবেন।", "User ও Role দেখে কে করেছে বুঝবেন।", "Action দেখে কাজের ধরন বুঝবেন, যেমন INVOICE_CREATED বা PAYMENT_RECORDED।", "Details-এ invoice number, amount, part number, supplier বা changed setting থাকতে পারে।", "Audit Log owner/admin-only, কারণ এতে sensitive business history থাকে।", "Audit data manually edit করবেন না।", "Dispute বা mistake ধরতে audit record ব্যবহার করুন।", "কোন change ভুল মনে হলে matching invoice, stock ledger বা settings page check করুন।"]
+            },
+            {
+                feature: "Users & Roles",
+                shot: "table",
+                en: "Users & Roles lets owner/admin create staff login, assign role, update password, and disable access.",
+                bn: "Users & Roles থেকে owner/admin staff login তৈরি করে role assign, password update এবং access disable করতে পারে।",
+                enSteps: ["Open Pro Tools and click Users & Roles.", "Enter Username for the staff login.", "Enter Display Name for readable staff identity.", "Choose Role: owner, manager, billing, store, or viewer.", "Enter Password for a new user or when changing password.", "Click Save User.", "Existing users appear in the table with role and active/disabled status.", "Click Edit to load a user into the form.", "Click Disable to stop that login from entering the app.", "Do not give owner role unless the person should have full control including Developer Options and restore."],
+                bnSteps: ["Pro Tools খুলে Users & Roles tab চাপুন।", "Staff login-এর জন্য Username লিখুন।", "Display Name লিখুন যাতে staff পরিচয় বোঝা যায়।", "Role choose করুন: owner, manager, billing, store বা viewer।", "New user হলে Password লিখুন; password change করলেও লিখুন।", "Save User চাপুন।", "Existing user table-এ role ও active/disabled status দেখা যাবে।", "Edit চাপলে user data form-এ load হবে।", "Disable চাপলে ওই login app-এ ঢুকতে পারবে না।", "যাকে full control দেওয়া ঠিক নয় তাকে owner role দেবেন না, কারণ owner Developer Options ও restore করতে পারে।"]
+            },
+            {
+                feature: "Offline Mode",
+                shot: "dashboard",
+                en: "Offline Mode queues supported cloud writes while internet is unavailable and syncs when the device comes online.",
+                bn: "Offline Mode internet না থাকলে supported cloud write queue করে এবং online হলে sync করার চেষ্টা করে।",
+                enSteps: ["If internet fails during a supported save action, the app saves the write into offline queue.", "Billing save can queue invoice and related stock/payment jobs.", "When internet returns, AppCore tries to sync queued writes automatically.", "The role pill in Pro Tools shows offline queue count.", "After reconnection, check Dashboard, Sales, Stock Ledger, and Audit Log.", "If the same invoice was edited from another device while offline, owner/admin should verify data.", "Do not clear browser storage before queued data syncs.", "Take a backup after important offline work has synced.", "If queue does not clear, keep the device online and reload once.", "For critical billing, confirm final invoice number after sync."],
+                bnSteps: ["Supported save action-এর সময় internet fail হলে app offline queue-তে write রাখে।", "Billing save invoice এবং related stock/payment job queue করতে পারে।", "Internet ফিরলে AppCore queued write sync করার চেষ্টা করে।", "Pro Tools-এর role pill-এ offline queue count দেখা যায়।", "Reconnect হওয়ার পর Dashboard, Sales, Stock Ledger এবং Audit Log check করুন।", "Offline থাকা অবস্থায় একই invoice অন্য device থেকে edit হলে owner/admin data verify করবে।", "Queued data sync হওয়ার আগে browser storage clear করবেন না।", "Important offline কাজ sync হওয়ার পর backup নিন।", "Queue clear না হলে device online রেখে একবার reload করুন।", "Critical billing হলে sync-এর পর final invoice number confirm করুন।"]
+            }
+        ]);
+
+        let language = localStorage.getItem("manualLanguage") || "bn";
+        let spreadIndex = 0;
+        let selectedFeatureIndex = 0;
+
+        const featureAliases = {
+            "First Login & Navigation": ["login", "start", "password", "navigation", "sidebar", "role", "permission", "logout", "প্রথম", "লগইন", "শুরু"],
+            "Dashboard": ["home", "dashboard", "revenue", "due card", "stock alert", "ai dashboard", "business report", "control room"],
+            "Billing": ["bill", "billing", "invoice", "sale", "gst bill", "customer bill", "labour bill", "parts bill"],
+            "Auto Invoice Number": ["auto invoice", "invoice number", "bill number", "serial", "fiscal year", "duplicate invoice"],
+            "Payment & Due Management": ["payment", "due", "dues", "partial payment", "baki", "pending payment", "collection"],
+            "Inventory": ["inventory", "stock", "parts stock", "part add", "rack", "quantity", "price"],
+            "AI Smart Inventory Import": ["ai import", "smart import", "file choose", "upload", "excel", "xlsx", "csv", "docx", "pdf import", "txt import"],
+            "Parts Finder": ["parts finder", "find part", "part search", "search parts", "model search", "khoj"],
+            "Key Customer": ["key customer", "vip customer", "customer list", "phone", "whatsapp customer", "call customer"],
+            "Supplier & Purchase": ["supplier", "purchase", "vendor", "stock in", "buying price", "purchase entry"],
+            "Stock In/Out Ledger": ["stock ledger", "ledger", "stock in out", "stock movement", "stock out", "stock history"],
+            "Duplicate Part Merge Assistant": ["duplicate", "merge", "same part", "duplicate merge", "part merge"],
+            "GST Purchase / Sales Report": ["gst", "tax", "purchase gst", "sales gst", "gst report", "input gst", "output gst"],
+            "Low-Stock Auto Purchase Order Draft": ["low stock", "purchase order", "po", "reorder", "auto po", "order draft"],
+            "PDF Invoice & Share": ["pdf", "pdf invoice", "share", "whatsapp", "download invoice", "print invoice"],
+            "Admin Terminal": ["admin", "admin terminal", "secure terminal", "vault", "scanner", "override"],
+            "Developer Options": ["developer", "developer options", "control panel", "settings", "feature switch", "toggle", "amount control", "customization", "advanced settings"],
+            "Backup & Restore": ["backup", "restore", "data backup", "json backup", "data restore"],
+            "Audit Log": ["audit", "audit log", "history", "activity", "who changed", "action log"],
+            "Users & Roles": ["user", "users", "role", "roles", "admin", "owner", "staff", "permission", "login access"],
+            "Offline Mode": ["offline", "no internet", "sync", "queue", "offline queue", "network"]
+        };
+
+        function setLanguage(lang) {
+            language = lang;
+            localStorage.setItem("manualLanguage", lang);
+            document.getElementById("languageGate").style.display = "none";
+            spreadIndex = 0;
+            selectedFeatureIndex = 0;
+            renderManual();
+        }
+
+        function textForLanguage(item, lang) {
+            return {
+                copy: lang === "bn" ? item.bn : item.en,
+                steps: lang === "bn" ? item.bnSteps : item.enSteps
+            };
+        }
+
+        function textFor(item) {
+            return textForLanguage(item, language);
+        }
+
+        function screenshot(type) {
+            if (type === "invoice") {
+                return `<div class="manual-shot shot-invoice"><div class="shot-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="shot-body"><div class="mock-row"></div><div class="mock-row"></div><div class="mock-row" style="width:70%;"></div><div class="mock-card">Invoice totals + GST + PDF controls</div></div></div>`;
+            }
+            if (type === "table") {
+                return `<div class="manual-shot shot-table"><div class="shot-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="shot-body"><div class="mock-row"></div><div class="mock-row"></div><div class="mock-row"></div><div class="mock-row" style="width:80%;"></div><div class="mock-card">Review rows, action buttons, status badges</div></div></div>`;
+            }
+            return `<div class="manual-shot shot-dashboard"><div class="shot-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="shot-body"><div class="mock-card">Revenue</div><div class="mock-card">Due</div><div class="mock-card">Stock</div><div class="mock-card">AI Report</div></div></div>`;
+        }
+
+        function escapeHtml(value) {
+            return String(value || "").replace(/[&<>"']/g, (char) => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                "\"": "&quot;",
+                "'": "&#39;"
+            }[char]));
+        }
+
+        function normalizeQuery(value) {
+            return String(value || "")
+                .toLowerCase()
+                .replace(/[^a-z0-9\u0980-\u09ff]+/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function languageFromQuestion(question) {
+            if (/[\u0980-\u09ff]/.test(question)) return "bn";
+            if (/\b(ki|kee|kivabe|kibhabe|kore|koro|korbo|korta|hobe|ache|ase|kaj|bolo|dekhabe|dekhabo|tar|ta|gulo|sob|futures|future|lagbe|parbo|keno|kothay)\b/i.test(question)) return "bn";
+            return "en";
+        }
+
+        function findFeatureIndex(question) {
+            const query = normalizeQuery(question);
+            if (!query) return -1;
+            let bestIndex = -1;
+            let bestScore = 0;
+            manualData.forEach((item, index) => {
+                const aliases = featureAliases[item.feature] || [];
+                const searchable = normalizeQuery([item.feature, item.en, item.bn, ...(item.enSteps || []), ...(item.bnSteps || []), ...aliases].join(" "));
+                const terms = [item.feature, ...aliases].map(normalizeQuery).filter(Boolean);
+                let score = 0;
+                terms.forEach((term) => {
+                    if (query === term) score += 80;
+                    else if (query.includes(term)) score += 45 + term.length;
+                    else if (term.includes(query) && query.length > 3) score += 18;
+                });
+                query.split(" ").forEach((word) => {
+                    if (word.length > 2 && searchable.includes(word)) score += 3;
+                });
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestIndex = index;
+                }
+            });
+            return bestScore >= 6 ? bestIndex : -1;
+        }
+
+        function wantsFeatureList(question) {
+            return /\b(all|list|features|future|futures|available|ki ki|ke ke|sob|a to z)\b/i.test(question) || /কী কী|সব|লিস্ট|ফিচার/.test(question);
+        }
+
+        function asksSensitiveAccess(question) {
+            return /\b(pass|pwd|otp|secret|login code|access code)\b/i.test(question) || /পাস|ওটিপি|গোপন/.test(question);
+        }
+
+        function setChat(html) {
+            document.getElementById("surajitChat").innerHTML = html;
+        }
+
+        function featureSummaryHtml(index, lang) {
+            const item = manualData[index] || manualData[0];
+            const t = textForLanguage(item, lang);
+            const steps = t.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
+            if (lang === "bn") {
+                return `<strong>Surajit:</strong> ${escapeHtml(item.feature)} feature-এর page এখন book-এ open আছে।<p>${escapeHtml(t.copy)}</p><p><strong>কাজ করার নিয়ম:</strong></p><ol>${steps}</ol><div class="ai-note">Topic click করলে আমি সেই feature page-এ নিয়ে যাই। Question লিখলে আমি manual থেকে answer দিই।</div>`;
+            }
+            return `<strong>Surajit:</strong> The ${escapeHtml(item.feature)} page is open in the book now.<p>${escapeHtml(t.copy)}</p><p><strong>How it works:</strong></p><ol>${steps}</ol><div class="ai-note">Click any topic to jump to its page, or ask a question for a manual-based answer.</div>`;
+        }
+
+        function featureAnswerHtml(index, lang) {
+            const item = manualData[index] || manualData[0];
+            const t = textForLanguage(item, lang);
+            const steps = t.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
+            if (lang === "bn") {
+                return `<strong>Surajit:</strong> হ্যাঁ, ${escapeHtml(item.feature)} feature আছে।<p>${escapeHtml(t.copy)}</p><p><strong>Step by step:</strong></p><ol>${steps}</ol><div class="ai-note">আমি book-এ ${escapeHtml(item.feature)} page-টা open করে দিয়েছি।</div>`;
+            }
+            return `<strong>Surajit:</strong> Yes, ${escapeHtml(item.feature)} is available.<p>${escapeHtml(t.copy)}</p><p><strong>Step by step:</strong></p><ol>${steps}</ol><div class="ai-note">I opened the ${escapeHtml(item.feature)} page in the book.</div>`;
+        }
+
+        function featureListHtml(lang) {
+            const list = manualData.map((item) => `<li>${escapeHtml(item.feature)}</li>`).join("");
+            if (lang === "bn") {
+                return `<strong>Surajit:</strong> Paul Automobile app-এ এখন এই features আছে:<ol>${list}</ol><div class="ai-note">কোনো feature-এর নাম লিখে question করলে আমি সেই page খুলে কাজের নিয়ম বুঝিয়ে দেব।</div>`;
+            }
+            return `<strong>Surajit:</strong> Paul Automobile currently has these features:<ol>${list}</ol><div class="ai-note">Ask about any feature by name and I will open its page and explain the workflow.</div>`;
+        }
+
+        function safeAccessHtml(lang) {
+            if (lang === "bn") {
+                return `<strong>Surajit:</strong> Secure access detail এই manual বা AI Talk-এ দেখানো হয় না।<p>Owner/admin login থেকে Users & Roles page-এ staff access manage করতে হবে। আমি শুধু workflow explain করতে পারি।</p>`;
+            }
+            return `<strong>Surajit:</strong> Secure access details are not shown inside this manual or AI Talk.<p>Use owner/admin access and the Users & Roles page to manage staff access. I can explain the workflow only.</p>`;
+        }
+
+        function fallbackAnswerHtml(lang) {
+            if (lang === "bn") {
+                return `<strong>Surajit:</strong> এই question-এর জন্য exact feature খুঁজে পেলাম না।<p>Feature name যেমন Billing, Inventory, GST Report, Low Stock PO, Backup, Audit Log লিখে ask করুন।</p>${featureListHtml("bn")}`;
+            }
+            return `<strong>Surajit:</strong> I could not match that question to one exact feature.<p>Try asking with a feature name such as Billing, Inventory, GST Report, Low Stock PO, Backup, or Audit Log.</p>${featureListHtml("en")}`;
+        }
+
+        function pageHtml(item, index, side) {
+            if (!item) {
+                return `<div class="feature-kicker">End</div><h2 class="feature-title">Manual Complete</h2><p class="feature-copy">${language === "bn" ? "এই guide sensitive credential ছাড়া app-এর main workflow explain করে।" : "This guide explains the main workflows without exposing sensitive credentials."}</p><span class="page-number">${index + 1}</span>`;
+            }
+            const text = textFor(item);
+            return `
+                <div class="feature-kicker">Feature ${index + 1}</div>
+                <h2 class="feature-title">${item.feature}</h2>
+                <p class="feature-copy">${text.copy}</p>
+                <ol class="feature-steps">${text.steps.map((step) => `<li>${step}</li>`).join("")}</ol>
+                ${screenshot(item.shot)}
+                <span class="page-number">${index + 1}</span>
+            `;
+        }
+
+        function renderManual(options = {}) {
+            const leftIndex = spreadIndex * 2;
+            const rightIndex = leftIndex + 1;
+            if (selectedFeatureIndex < leftIndex || selectedFeatureIndex > rightIndex) {
+                selectedFeatureIndex = leftIndex;
+            }
+            document.getElementById("leftPage").innerHTML = pageHtml(manualData[leftIndex], leftIndex, "left");
+            document.getElementById("rightPage").innerHTML = pageHtml(manualData[rightIndex], rightIndex, "right");
+            renderTopics();
+            if (!options.keepChat) {
+                setChat(featureSummaryHtml(selectedFeatureIndex, language));
+            }
+        }
+
+        function flipTo(next) {
+            const maxSpread = Math.ceil(manualData.length / 2) - 1;
+            spreadIndex = Math.max(0, Math.min(next, maxSpread));
+            selectedFeatureIndex = spreadIndex * 2;
+            const book = document.getElementById("manualBook");
+            book.classList.remove("flipping");
+            void book.offsetWidth;
+            book.classList.add("flipping");
+            window.setTimeout(renderManual, 220);
+        }
+
+        function nextSpread() { flipTo(spreadIndex + 1); }
+        function prevSpread() { flipTo(spreadIndex - 1); }
+
+        function renderTopics() {
+            const list = document.getElementById("topicList");
+            list.innerHTML = "";
+            manualData.forEach((item, index) => {
+                const active = index === selectedFeatureIndex ? "active" : "";
+                list.innerHTML += `<button class="${active}" onclick="openTopic(${index})">${item.feature}</button>`;
+            });
+        }
+
+        function goToFeature(index, answerHtml) {
+            const safeIndex = Math.max(0, Math.min(index, manualData.length - 1));
+            selectedFeatureIndex = safeIndex;
+            const targetSpread = Math.floor(safeIndex / 2);
+            const render = () => {
+                renderManual({ keepChat: Boolean(answerHtml) });
+                if (answerHtml) setChat(answerHtml);
+            };
+            if (targetSpread === spreadIndex) {
+                render();
+                return;
+            }
+            spreadIndex = targetSpread;
+            const book = document.getElementById("manualBook");
+            book.classList.remove("flipping");
+            void book.offsetWidth;
+            book.classList.add("flipping");
+            window.setTimeout(render, 220);
+        }
+
+        function openTopic(index) {
+            goToFeature(index, featureSummaryHtml(index, language));
+        }
+
+        function talk(index) {
+            openTopic(index);
+        }
+
+        function askSurajit() {
+            const input = document.getElementById("surajitQuestion");
+            const question = input.value.trim();
+            if (!question) {
+                setChat(language === "bn"
+                    ? "<strong>Surajit:</strong> কোন feature সম্পর্কে জানতে চান? Billing, Inventory, GST Report, Low Stock PO এর মতো নাম লিখুন।"
+                    : "<strong>Surajit:</strong> Which feature do you want to know about? Try Billing, Inventory, GST Report, or Low Stock PO.");
+                return;
+            }
+            const answerLang = languageFromQuestion(question);
+            language = answerLang;
+            localStorage.setItem("manualLanguage", answerLang);
+            document.getElementById("languageGate").style.display = "none";
+
+            if (asksSensitiveAccess(question)) {
+                goToFeature(manualData.findIndex((item) => item.feature === "Users & Roles"), safeAccessHtml(answerLang));
+                input.value = "";
+                return;
+            }
+
+            const matchedIndex = findFeatureIndex(question);
+            if (matchedIndex >= 0) {
+                goToFeature(matchedIndex, featureAnswerHtml(matchedIndex, answerLang));
+                input.value = "";
+                return;
+            }
+
+            const answer = wantsFeatureList(question) ? featureListHtml(answerLang) : fallbackAnswerHtml(answerLang);
+            renderManual({ keepChat: true });
+            setChat(answer);
+            input.value = "";
+        }
+
+        function buildPdfContent() {
+            const pdf = document.getElementById("manualPdf");
+            pdf.innerHTML = `<h1>Paul Automobile User Manual</h1><p>Secure access details are not included.</p>`;
+            manualData.forEach((item, index) => {
+                const t = textFor(item);
+                pdf.innerHTML += `<h2>${index + 1}. ${item.feature}</h2><p>${t.copy}</p><ol>${t.steps.map((step) => `<li>${step}</li>`).join("")}</ol>`;
+            });
+        }
+
+        async function downloadManualPDF() {
+            buildPdfContent();
+            const label = language === "bn" ? "Bangla" : "English";
+            if (typeof html2pdf !== "function") {
+                const printWindow = window.open("", "_blank");
+                printWindow.document.write(`<!doctype html><html><head><title>Paul Automobile User Manual</title><style>body{font-family:Arial,sans-serif;color:#111;padding:24px;}h1{font-size:24px;}h2{font-size:18px;margin-top:18px;}li,p{font-size:12px;line-height:1.6;}</style></head><body>${document.getElementById("manualPdf").innerHTML}</body></html>`);
+                printWindow.document.close();
+                printWindow.focus();
+                printWindow.print();
+                return;
+            }
+            await html2pdf().set({
+                margin: 10,
+                filename: `Paul-Automobile-User-Manual-${label}.pdf`,
+                image: { type: "jpeg", quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+            }).from(document.getElementById("manualPdf")).save();
+        }
+
+        if (localStorage.getItem("manualLanguage")) {
+            document.getElementById("languageGate").style.display = "none";
+        }
+        renderManual();
+    </script>
+</body>
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSTEM OVERRIDE - ADMIN TERMINAL</title>
+    <meta name="theme-color" content="#000000">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="entry-animations.css">
+    <link rel="stylesheet" href="premium-crm.css?v=20260618b">
+    <script src="pwa.js" defer></script>
+    <script src="entry-animations.js" defer></script>
+    <script src="premium-crm.js?v=20260618b" defer></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="app-core.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background-color: #000; color: #0f0; font-family: 'Share Tech Mono', monospace; 
+            height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+
+        /* --- VIDEO BACKGROUNDS --- */
+        .video-bg {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            object-fit: cover; z-index: -1; opacity: 0.8; 
+        }
+
+        /* --- FAKE SCANNER SCREEN --- */
+        #scanner-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; position: relative; z-index: 10; background: rgba(0,0,0,0.5); backdrop-filter: blur(3px);}
+        
+        .scan-box {
+            width: 250px; height: 250px; border: 2px solid #0f0; position: relative; margin-bottom: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5); overflow: hidden;
+            background: transparent;
+            transition: all 0.3s ease;
+            display: none; /* Initially Hidden */
+        }
+        .scan-box::before { content: ''; position: absolute; width: 20px; height: 20px; border-top: 3px solid inherit; border-left: 3px solid inherit; top: -2px; left: -2px; }
+        .scan-box::after { content: ''; position: absolute; width: 20px; height: 20px; border-bottom: 3px solid inherit; border-right: 3px solid inherit; bottom: -2px; right: -2px; }
+
+        .scan-line {
+            width: 100%; height: 4px; background: #0f0; position: absolute; top: 0; left: 0;
+            box-shadow: 0 0 15px #0f0, 0 0 30px #0f0; animation: scanAnim 2s infinite linear;
+            transition: all 0.3s ease;
+        }
+        @keyframes scanAnim { 0% { top: -10%; } 100% { top: 110%; } }
+
+        .log-text { font-size: 18px; text-shadow: 0 0 5px #0f0; margin-top: 10px; height: 25px; transition: all 0.3s ease; font-weight: bold; background: rgba(0,0,0,0.6); padding: 5px 15px; border-radius: 5px; display: none; }
+
+        /* Initialize Button */
+        @keyframes pulseBtn { 0% { box-shadow: 0 0 10px #0f0; } 50% { box-shadow: 0 0 30px #0f0, inset 0 0 10px #0f0; } 100% { box-shadow: 0 0 10px #0f0; } }
+        .init-btn {
+            cursor: pointer; background: rgba(0,20,0,0.8); color: #0f0; border: 2px solid #0f0; 
+            padding: 15px 30px; font-family: 'Share Tech Mono', monospace; font-size: 22px; 
+            font-weight: bold; margin-top: 20px; animation: pulseBtn 1.5s infinite; letter-spacing: 2px;
+            border-radius: 5px; text-shadow: 0 0 5px #0f0;
+        }
+        .init-btn:hover { background: #0f0; color: #000; box-shadow: 0 0 40px #0f0; }
+
+        /* --- ADMIN TERMINAL SCREEN --- */
+        #admin-terminal { display: none; width: 95%; max-width: 950px; height: 90%; border: 1px solid #0f0; background: rgba(0, 0, 0, 0.2); padding: 30px; box-shadow: inset 0 0 30px rgba(0,255,0,0.2); position: relative; z-index: 10; backdrop-filter: blur(2px);} 
+        
+        .glitch-header { font-size: 26px; border-bottom: 1px dashed #0f0; padding-bottom: 15px; margin-bottom: 30px; letter-spacing: 2px; text-shadow: 0 0 5px #0f0; background: transparent;}
+        .glitch-header span { color: red; text-shadow: 0 0 10px red; }
+
+        .vault-grid { display: grid; grid-template-columns: 1fr; gap: 20px; overflow-y: auto; max-height: 65vh; padding-right: 10px; }
+        
+        /* Fully Transparent Cards */
+        .cred-card { border: 1px solid #0f0; padding: 20px; background: transparent; position: relative; box-shadow: inset 0 0 15px rgba(0,255,0,0.1); backdrop-filter: blur(1px); }
+        .cred-card h3 { color: #fff; margin-bottom: 15px; text-transform: uppercase; font-size: 18px; letter-spacing: 1px; text-shadow: 0 0 5px #fff; }
+        .cred-card input { 
+            background: rgba(0, 0, 0, 0.6); border: 1px solid #0f0; color: #0f0; padding: 12px; 
+            width: calc(50% - 10px); font-family: 'Share Tech Mono', monospace; font-size: 16px; outline: none;
+        }
+        .cred-card input:focus { box-shadow: 0 0 15px #0f0; background: rgba(0, 30, 0, 0.8); }
+        
+        .btn-hack { 
+            background: rgba(0, 255, 0, 0.2); color: #0f0; padding: 10px 20px; border: 1px solid #0f0; font-family: 'Share Tech Mono', monospace; 
+            font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 15px; text-shadow: 0 0 5px #0f0;
+        }
+        .btn-hack:hover { background: #0f0; color: #000; box-shadow: 0 0 20px #0f0; }
+
+        /* Erase Button Style */
+        .btn-erase {
+            background: rgba(255, 0, 0, 0.1); color: red; border: 1px solid red; padding: 10px 20px; 
+            font-family: 'Share Tech Mono', monospace; font-weight: bold; cursor: pointer; 
+            transition: 0.3s; font-size: 15px; margin-left: 10px; text-shadow: 0 0 5px red;
+        }
+        .btn-erase:hover { background: red; color: #fff; box-shadow: 0 0 20px red; }
+
+        /* DISCONNECT BUTTON - FIXED TO TOP RIGHT CORNER */
+        .btn-exit { 
+            position: fixed; 
+            top: 25px; 
+            right: 30px; 
+            background: rgba(255,0,0,0.2); 
+            color: red; 
+            padding: 10px 20px; 
+            text-decoration: none; 
+            border: 1px solid red; 
+            font-weight: bold; 
+            transition: 0.3s;
+            z-index: 9999;
+            font-size: 16px;
+            letter-spacing: 1px;
+            text-shadow: 0 0 5px red;
+            backdrop-filter: blur(2px);
+        }
+        .btn-exit:hover { background: red; color: #fff; box-shadow: 0 0 20px red; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; border-left: 1px solid rgba(0,255,0,0.3); }
+        ::-webkit-scrollbar-thumb { background: #0f0; box-shadow: 0 0 10px #0f0; }
+    </style>
+</head>
+<body>
+
+    <audio id="hackerAudio" loop preload="auto">
+        <source src="vidssave.com Background hacking sound with animation 4k 256KBPS.mp3" type="audio/mpeg">
+    </audio>
+
+    <video id="bg-vid-1" class="video-bg" src="Futuristic_AI_human_face_scann.mp4" autoplay loop muted></video>
+    
+    <video id="bg-vid-2" class="video-bg" src="210743.mp4" autoplay loop muted style="display: none;"></video>
+
+    <a href="index.html" onclick="AppCore.logout(); return false;" class="btn-exit" id="disconnectBtn" style="display: none;">[X] DISCONNECT</a>
+
+    <div id="scanner-screen">
+        <h2 style="margin-bottom: 20px; letter-spacing: 5px; background: rgba(0,0,0,0.7); padding: 5px 15px; border: 1px solid #0f0;">SECURITY PROTOCOL INITIATED</h2>
+        
+        <button id="initBtn" class="init-btn">[ CLICK HERE TO INITIALIZE SYSTEM ]</button>
+
+        <div id="scanBox" class="scan-box">
+            <div id="scanLine" class="scan-line"></div>
+        </div>
+        <div id="scan-log" class="log-text">WAITING FOR SUBJECT...</div>
+    </div>
+
+    <div id="admin-terminal">
+        <div class="glitch-header">> ROOT_ACCESS_GRANTED // <span>WARNING: OVERRIDE MODE ACTIVE</span></div>
+        
+        <p style="margin-bottom: 20px; font-weight: bold; color: #0f0; font-size: 18px; text-shadow: 0 0 5px #0f0;">> ACCESSING SECURE VAULT DATA...</p>
+        <div id="vaultList" class="vault-grid">
+            <p>Loading encrypted credentials...</p>
+        </div>
+    </div>
+
+    <script>
+        // --- Firebase Config ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBSOKAzfzDGe9eEXqSPhtStRLQNIIii-KY",
+            authDomain: "paulautomobile-f5cb5.firebaseapp.com",
+            databaseURL: "https://paulautomobile-f5cb5-default-rtdb.firebaseio.com",
+            projectId: "paulautomobile-f5cb5",
+            storageBucket: "paulautomobile-f5cb5.firebasestorage.app",
+            messagingSenderId: "66772205496",
+            appId: "1:66772205496:web:d5f94be95583be9e49594d"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        AppCore.requireAuth(["owner"]);
+
+        // --- Audio Logic (Auto Full Volume) ---
+        const hackerAudio = document.getElementById('hackerAudio');
+        hackerAudio.volume = 1.0; 
+        
+        setInterval(() => {
+            if(hackerAudio.volume < 1.0) {
+                hackerAudio.volume = 1.0;
+            }
+        }, 500);
+
+        // --- UI Elements ---
+        const initBtn = document.getElementById('initBtn');
+        const scanLog = document.getElementById('scan-log');
+        const scannerScreen = document.getElementById('scanner-screen');
+        const adminTerminal = document.getElementById('admin-terminal');
+        const scanBox = document.getElementById('scanBox');
+        const scanLine = document.getElementById('scanLine');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+
+        // --- Normal (Fail) Sequence ---
+        const denialSequence = [
+            "INITIALIZING BIOMETRIC SCAN...",
+            "ANALYZING FACIAL STRUCTURE...",
+            "RETINA SCAN COMPLETE...",
+            "MATCHING DATABASE RECORDS...",
+            "VERIFYING ADMIN PRIVILEGES...",
+            "ERROR: UNAUTHORIZED SUBJECT DETECTED.",
+            "ACCESS DENIED. SECURING VAULT."
+        ];
+
+        let step = 0;
+        let accessGranted = false;
+        let altPressCount = 0;
+
+        // --- Start System on Button Click ---
+        initBtn.addEventListener('click', function() {
+            initBtn.style.display = 'none';
+            scanBox.style.display = 'block';
+            scanLog.style.display = 'block';
+            
+            hackerAudio.play().catch(e => console.log("Audio block bypass failed", e));
+            runScanSequence();
+        });
+
+        function runScanSequence() {
+            if (accessGranted) return; 
+
+            if (step < denialSequence.length) {
+                scanLog.innerText = "> " + denialSequence[step];
+                
+                if (step >= denialSequence.length - 2) {
+                    scanLog.style.color = "red";
+                    scanLog.style.textShadow = "0 0 10px red";
+                    scanBox.style.borderColor = "red";
+                    scanBox.style.boxShadow = "0 0 20px rgba(255, 0, 0, 0.5)";
+                    scanLine.style.background = "red";
+                    scanLine.style.boxShadow = "0 0 15px red, 0 0 30px red";
+                } else {
+                    scanLog.style.color = "#0f0";
+                }
+
+                let delay = Math.floor(Math.random() * 800) + 700;
+                step++;
+                setTimeout(runScanSequence, delay);
+            } else {
+                // AUTO LOGOUT IF ACCESS IS DENIED (5 SECONDS DELAY AND REDIRECT TO INDEX.HTML)
+                scanLog.innerText = "> SYSTEM LOCKED. DISCONNECTING...";
+                setTimeout(() => {
+                    window.location.href = "index.html"; // Updated to index.html
+                }, 5000); 
+            }
+        }
+
+        // --- SECRET BACKDOOR: ALT KEY LISTENER ---
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Alt') {
+                event.preventDefault(); 
+                altPressCount++;
+                
+                if (altPressCount === 5 && !accessGranted) {
+                    triggerOverride();
+                }
+            } else {
+                altPressCount = 0; 
+            }
+        });
+
+        function triggerOverride() {
+            accessGranted = true;
+            
+            scanLog.style.color = "#0f0";
+            scanLog.style.textShadow = "0 0 5px #0f0";
+            scanBox.style.borderColor = "#0f0";
+            scanBox.style.boxShadow = "0 0 20px rgba(0, 255, 0, 0.5)";
+            scanLine.style.background = "#0f0";
+            scanLine.style.boxShadow = "0 0 15px #0f0, 0 0 30px #0f0";
+
+            scanLog.innerText = "> [!] MANUAL OVERRIDE DETECTED...";
+            
+            setTimeout(() => {
+                scanLog.innerText = "> BYPASSING SECURITY PROTOCOLS...";
+                setTimeout(() => {
+                    scanLog.innerText = "> ACCESS GRANTED. WELCOME SURAJIT.";
+                    scanLog.style.color = "#fff";
+                    scanLog.style.textShadow = "0 0 10px #fff";
+                    
+                    setTimeout(() => {
+                        scannerScreen.style.display = 'none';
+                        adminTerminal.style.display = 'block';
+                        disconnectBtn.style.display = 'block'; 
+                        
+                        document.getElementById('bg-vid-1').style.display = 'none';
+                        document.getElementById('bg-vid-2').style.display = 'block';
+
+                        loadVaultData();
+                    }, 1200);
+                }, 1000);
+            }, 1000);
+        }
+
+        // --- Vault Management Logic ---
+        function loadVaultData() {
+            db.ref('vault').on('value', (snapshot) => {
+                const data = snapshot.val() || {};
+                const vaultList = document.getElementById('vaultList');
+                vaultList.innerHTML = "";
+
+                // 1. MASTER PURGE PASSWORD SYSTEM
+                let masterPass = data['master_purge'] ? data['master_purge'].pass : 'HACK';
+                vaultList.innerHTML += `
+                    <div class="cred-card" style="border-color: red; box-shadow: inset 0 0 15px rgba(255,0,0,0.2);">
+                        <h3 style="color: red; text-shadow: 0 0 5px red;">[!] SYSTEM: MASTER PURGE KEY</h3>
+                        <p style="font-size: 13px; color: #ccc; margin-bottom: 15px; font-family: sans-serif;">Use this key to authorize the deletion of all sales ledger data.</p>
+                        <div style="display:flex; justify-content:space-between; gap: 20px;">
+                            <input type="text" value="MASTER_AUTHORITY" disabled style="color: #666; border-color: #666;">
+                            <input type="text" id="pass_master_purge" value="${masterPass}" placeholder="ENTER NEW MASTER PASS" style="border-color: red; color: red; text-shadow: 0 0 5px red;">
+                        </div>
+                        <div style="margin-top: 15px; display: flex; align-items: center;">
+                            <button class="btn-hack" style="color: red; border-color: red; background: rgba(255,0,0,0.1);" onmouseover="this.style.background='red'; this.style.color='#fff';" onmouseout="this.style.background='rgba(255,0,0,0.1)'; this.style.color='red';" onclick="updateMasterPass()">UPDATE MASTER KEY</button>
+                        </div>
+                    </div>
+                `;
+
+                vaultList.innerHTML += `
+                    <div class="cred-card" style="border-color:#00d2ff; box-shadow: inset 0 0 15px rgba(0,210,255,0.18);">
+                        <h3 style="color:#00d2ff; text-shadow:0 0 8px #00d2ff;">[HIDDEN] DEVELOPER OPTION CHECK</h3>
+                        <p style="font-size:13px; color:#ccc; margin-bottom:15px; font-family:sans-serif;">Click the check switch to view or change Developer Options login credentials.</p>
+                        <button class="btn-hack" onclick="toggleDeveloperOptionCheck()">DEVELOPER OPTION CHECK</button>
+                        <div id="developerOptionCredentialBox" style="display:none; margin-top:16px;">
+                            <div style="display:flex; justify-content:space-between; gap:20px;">
+                                <input type="text" id="developerOptionEmail" placeholder="DEVELOPER_EMAIL">
+                                <input type="text" id="developerOptionPassword" placeholder="DEVELOPER_PASSWORD">
+                            </div>
+                            <button class="btn-hack" style="margin-top:15px; color:#00d2ff; border-color:#00d2ff; background:rgba(0,210,255,0.12);" onclick="updateDeveloperOptionCredential()">UPDATE DEVELOPER ACCESS</button>
+                        </div>
+                    </div>
+                `;
+                loadDeveloperOptionCredential();
+
+                // 2. OTHER SYSTEMS
+                if(Object.keys(data).length > 0) {
+                    Object.keys(data).forEach(key => {
+                        if(key === 'master_purge') return; 
+                        
+                        let cred = data[key];
+                        vaultList.innerHTML += `
+                            <div class="cred-card">
+                                <h3>[+] SYSTEM: ${key}</h3>
+                                <div style="display:flex; justify-content:space-between; gap: 20px;">
+                                    <input type="text" id="id_${key}" value="${cred.id}" placeholder="USER_ID">
+                                    <input type="text" id="pass_${key}" value="${cred.pass}" placeholder="PASSWORD">
+                                </div>
+                                <div style="margin-top: 15px; display: flex; align-items: center;">
+                                    <button class="btn-hack" onclick="updateCred('${key}')">OVERRIDE SECRETS</button>
+                                    <button class="btn-erase" onclick="deleteCred('${key}')">ERASE SYSTEM</button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                
+                // 3. INJECT NEW SYSTEM
+                vaultList.innerHTML += `
+                    <div class="cred-card" style="border-style: dashed; margin-top: 30px;">
+                        <h3 style="color:var(--orange)">[+] INJECT NEW SYSTEM</h3>
+                        <input type="text" id="new_sys" placeholder="System Name (e.g. gmail)" style="width:100%; margin-bottom:15px; background:rgba(0,0,0,0.6); color:#0f0; border:1px solid #0f0; padding:10px; font-family:monospace; font-size:16px;">
+                        <div style="display:flex; justify-content:space-between; gap: 20px;">
+                            <input type="text" id="new_id" placeholder="NEW_USER_ID">
+                            <input type="text" id="new_pass" placeholder="NEW_PASSWORD">
+                        </div>
+                        <button class="btn-hack" style="background: rgba(255,255,255,0.2); border-color: #fff; color: #fff; margin-top: 15px;" onmouseover="this.style.background='#fff'; this.style.color='#000';" onmouseout="this.style.background='rgba(255,255,255,0.2)'; this.style.color='#fff';" onclick="injectNewCred()">INJECT DATA</button>
+                    </div>
+                `;
+            });
+        }
+
+        function updateMasterPass() {
+            const newPass = document.getElementById(`pass_master_purge`).value;
+            AppCore.write('vault/master_purge', 'set', { pass: newPass }, { action: 'master_purge_key_update' }).then(() => {
+                AppCore.audit("MASTER_PURGE_KEY_UPDATED", {});
+                alert(`MASTER PURGE PASSWORD UPDATED SUCCESSFULLY!`);
+            });
+        }
+
+        function toggleDeveloperOptionCheck() {
+            const box = document.getElementById('developerOptionCredentialBox');
+            if (!box) return;
+            box.style.display = box.style.display === 'none' ? 'block' : 'none';
+            if (box.style.display === 'block') loadDeveloperOptionCredential();
+        }
+
+        function loadDeveloperOptionCredential() {
+            AppCore.readSettings(db).then((settings) => {
+                const auth = settings.developerAuth || AppCore.DEFAULT_SETTINGS.developerAuth;
+                const email = document.getElementById('developerOptionEmail');
+                const password = document.getElementById('developerOptionPassword');
+                if (email) email.value = auth.email || '';
+                if (password) password.value = auth.password || '';
+            });
+        }
+
+        function updateDeveloperOptionCredential() {
+            const email = document.getElementById('developerOptionEmail').value.trim();
+            const password = document.getElementById('developerOptionPassword').value;
+            if (!email || !password) {
+                alert("ERROR: DEVELOPER EMAIL AND PASSWORD REQUIRED.");
+                return;
+            }
+            AppCore.write('settings/developerAuth', 'set', {
+                email,
+                password,
+                updatedAt: Date.now(),
+                updatedBy: (AppCore.getSession() || {}).username || 'admin-terminal'
+            }, { action: 'developer_option_credential_update' }).then(() => {
+                AppCore.audit("DEVELOPER_OPTION_CREDENTIAL_UPDATED", { email });
+                alert("DEVELOPER OPTIONS ACCESS UPDATED SUCCESSFULLY!");
+            });
+        }
+
+        function updateCred(key) {
+            const newId = document.getElementById(`id_${key}`).value;
+            const newPass = document.getElementById(`pass_${key}`).value;
+            
+            AppCore.write('vault/' + key, 'set', { id: newId, pass: newPass }, { action: 'vault_credential_update', key }).then(() => {
+                AppCore.audit("VAULT_CREDENTIAL_UPDATED", { key });
+                alert(`SYSTEM OVERRIDE SUCCESSFUL FOR: ${key.toUpperCase()}`);
+            });
+        }
+
+        function deleteCred(key) {
+            if(confirm(`WARNING: ARE YOU SURE YOU WANT TO PURGE [${key.toUpperCase()}] FROM THE VAULT? THIS CANNOT BE UNDONE.`)) {
+                AppCore.write('vault/' + key, 'remove', null, { action: 'vault_credential_delete', key }).then(() => {
+                    AppCore.audit("VAULT_CREDENTIAL_DELETED", { key });
+                    alert(`SYSTEM PURGED: ${key.toUpperCase()}`);
+                });
+            }
+        }
+
+        function injectNewCred() {
+            const sys = document.getElementById('new_sys').value.toLowerCase().replace(/\s+/g, '_');
+            const id = document.getElementById('new_id').value;
+            const pass = document.getElementById('new_pass').value;
+
+            if(sys && id && pass) {
+                AppCore.write('vault/' + sys, 'set', { id: id, pass: pass }, { action: 'vault_credential_create', key: sys }).then(() => {
+                    AppCore.audit("VAULT_CREDENTIAL_CREATED", { key: sys });
+                    alert("NEW SYSTEM DATA INJECTED SUCCESSFULLY!");
+                });
+            } else {
+                alert("ERROR: INCOMPLETE DATA PACKET.");
+            }
+        }
+    </script>
+</body>
+</html>

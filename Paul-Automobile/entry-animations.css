@@ -1,0 +1,112 @@
+body.entry-lock {
+    overflow: hidden;
+}
+
+.entry-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: grid;
+    place-items: center;
+    background:
+        radial-gradient(circle at 50% 30%, rgba(0, 210, 255, 0.22), transparent 34%),
+        linear-gradient(135deg, #050816 0%, #0b101e 48%, #020617 100%);
+    perspective: 1200px;
+    transition: opacity 650ms ease, visibility 650ms ease;
+}
+
+.entry-stage.entry-hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.entry-core {
+    width: min(420px, 82vw);
+    aspect-ratio: 1;
+    position: relative;
+    transform-style: preserve-3d;
+    animation: entryCoreSpin 1.9s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.entry-ring,
+.entry-ring::before,
+.entry-ring::after {
+    position: absolute;
+    inset: 10%;
+    border: 2px solid rgba(0, 210, 255, 0.7);
+    border-radius: 50%;
+    box-shadow: 0 0 28px rgba(0, 210, 255, 0.35), inset 0 0 24px rgba(0, 210, 255, 0.12);
+    content: "";
+    transform-style: preserve-3d;
+}
+
+.entry-ring::before {
+    inset: 12%;
+    transform: rotateX(68deg);
+    border-color: rgba(56, 239, 125, 0.6);
+}
+
+.entry-ring::after {
+    inset: 24%;
+    transform: rotateY(72deg);
+    border-color: rgba(242, 101, 34, 0.7);
+}
+
+.entry-cube {
+    position: absolute;
+    inset: 32%;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(0, 210, 255, 0.88), rgba(56, 239, 125, 0.88));
+    box-shadow: 0 26px 80px rgba(0, 210, 255, 0.42);
+    transform: rotateX(58deg) rotateY(42deg);
+    animation: entryCubePulse 1.4s ease-in-out infinite alternate;
+}
+
+.entry-title {
+    position: absolute;
+    left: 50%;
+    bottom: 8%;
+    transform: translateX(-50%) translateZ(80px);
+    width: 100%;
+    text-align: center;
+    color: #f8fafc;
+    font: 800 22px/1.2 "Poppins", Arial, sans-serif;
+    letter-spacing: 0;
+}
+
+.entry-subtitle {
+    display: block;
+    margin-top: 8px;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.entry-stage[data-entry-page="billing"] .entry-cube { background: linear-gradient(135deg, #005a9c, #f26522); }
+.entry-stage[data-entry-page="inventory"] .entry-cube { background: linear-gradient(135deg, #00d2ff, #38ef7d); }
+.entry-stage[data-entry-page="parts"] .entry-cube { background: linear-gradient(135deg, #38bdf8, #f59e0b); }
+.entry-stage[data-entry-page="customer"] .entry-cube { background: linear-gradient(135deg, #ffc107, #f26522); }
+.entry-stage[data-entry-page="tools"] .entry-cube { background: linear-gradient(135deg, #7c3aed, #00d2ff); }
+.entry-stage[data-entry-page="developer"] .entry-cube { background: linear-gradient(135deg, #00e5ff, #38ef7d); }
+.entry-stage[data-entry-page="manual"] .entry-cube { background: linear-gradient(135deg, #f8fafc, #00d2ff); }
+.entry-stage[data-entry-page="admin"] .entry-cube { background: linear-gradient(135deg, #ff416c, #0f0); }
+.entry-stage[data-entry-boost="login"] .entry-title::before {
+    content: "ACCESS GRANTED";
+    display: block;
+    color: #38ef7d;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+@keyframes entryCoreSpin {
+    0% { opacity: 0; transform: rotateX(72deg) rotateY(-80deg) scale(.72); filter: blur(8px); }
+    58% { opacity: 1; transform: rotateX(18deg) rotateY(24deg) scale(1.03); filter: blur(0); }
+    100% { opacity: 1; transform: rotateX(0deg) rotateY(0deg) scale(1); }
+}
+
+@keyframes entryCubePulse {
+    from { transform: rotateX(58deg) rotateY(42deg) translateZ(0) scale(.94); }
+    to { transform: rotateX(58deg) rotateY(42deg) translateZ(34px) scale(1.03); }
+}

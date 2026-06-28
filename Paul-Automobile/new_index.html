@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paul Automobile - Pro Inventory</title>
+    <meta name="theme-color" content="#0b101e">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="entry-animations.css">
+    <link rel="stylesheet" href="premium-crm.css?v=20260618b">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="pwa.js" defer></script>
+    <script src="entry-animations.js" defer></script>
+    <script src="premium-crm.js?v=20260618b" defer></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="app-core.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+    <style>
+        :root {
+            --glass: rgba(255, 255, 255, 0.07);
+            --border: rgba(255, 255, 255, 0.15);
+            --accent: #00d2ff;
+            --success: #38ef7d;
+            --danger: #ff416c;
+        }
+
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            margin: 0; 
+            padding: 0; 
+            /* 3D Mechanical Grid Background (Matched with home.html) */
+            background-color: #0b101e;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(0, 210, 255, 0.15) 0%, transparent 60%),
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            background-attachment: fixed;
+            color: #f1f5f9; 
+            min-height: 100vh;
+        }
+
+        .main-container { padding: 30px 20px; max-width: 1400px; margin: auto; }
+
+        .glass-panel { 
+            background: var(--glass); 
+            backdrop-filter: blur(15px); 
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--border); 
+            border-radius: 20px; 
+            padding: 25px; 
+            margin-bottom: 25px; 
+            box-shadow: 0 10px 40px 0 rgba(0, 0, 0, 0.5); 
+        }
+
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--accent); padding-bottom: 15px; }
+        .header h1 span { color: var(--accent); text-transform: uppercase; letter-spacing: 2px; }
+
+        .btn { padding: 10px 22px; border-radius: 10px; font-weight: 600; cursor: pointer; border: none; transition: all 0.3s ease; text-decoration: none; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-success { background: var(--success); color: #000; }
+        .btn-primary { background: var(--accent); color: #000; }
+
+        .input-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 15px; align-items: end; }
+        .input-field { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0, 0, 0, 0.4); color: #fff; font-size: 13px; outline: none; transition: 0.3s; }
+        .input-field:focus { border-color: var(--accent); box-shadow: 0 0 10px rgba(0, 210, 255, 0.3); }
+
+        .search-input { width: 100%; padding: 14px 25px; border-radius: 50px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 14px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; padding: 18px; color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid var(--border); }
+        td { padding: 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+        tr:hover td { background: rgba(255, 255, 255, 0.03); }
+
+        .low-stock { background: rgba(255, 65, 108, 0.15) !important; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+
+        .price-highlight { color: var(--success); font-weight: 700; font-size: 15px; }
+        .loc-tag { background: #ffc107; color: #000; padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 800; }
+        .rupee-symbol { font-family: Arial, sans-serif; font-weight: normal; margin-right: 2px; }
+        .import-toolbar { display: grid; grid-template-columns: 1.2fr 180px auto auto; gap: 12px; align-items: end; }
+        .import-status { color: #cbd5e1; font-size: 13px; line-height: 1.5; margin-top: 12px; }
+        .review-table input[type="checkbox"] { width: 18px; height: 18px; }
+        .review-pill { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+        .review-create { background: rgba(56, 239, 125, 0.16); color: var(--success); border: 1px solid rgba(56, 239, 125, 0.28); }
+        .review-update { background: rgba(0, 210, 255, 0.16); color: var(--accent); border: 1px solid rgba(0, 210, 255, 0.28); }
+        .review-issue { background: rgba(255, 65, 108, 0.16); color: var(--danger); border: 1px solid rgba(255, 65, 108, 0.28); }
+        @media (max-width: 850px) {
+            .import-toolbar { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="glass-panel header">
+            <h1>PAUL <span>AUTOMOBILE</span> <small style="font-size: 11px; color: #ffc107; display: block; margin-top: 5px;">Heavy Vehicle DMS • Industrial Pro</small></h1>
+            <div style="display: flex; gap: 12px;">
+                <a href="home.html" class="btn btn-primary">🏠 Dashboard</a>
+                <a href="billing.html" class="btn btn-success">📝 Billing</a>
+                <a href="pro_tools.html" class="btn btn-primary">PRO TOOLS</a>
+                <button class="btn btn-danger" onclick="clearAllData()">🔒 Clear</button>
+            </div>
+        </div>
+
+        <div class="glass-panel">
+            <h3 style="margin-top:0; color: var(--accent); display: flex; align-items: center; gap: 10px;">⚙️ Engine & Part Inventory Entry</h3>
+            <div class="input-group">
+                <div><label>Part Name</label><input type="text" id="itemName" class="input-field" placeholder="e.g. Turbocharger"></div>
+                <div><label>Part Number</label><input type="text" id="partNumber" class="input-field" placeholder="Part No."></div>
+                <div><label>Vehicle Model</label><input type="text" id="vehModel" class="input-field" placeholder="e.g. 4825/5530"></div>
+                <div><label>Rack Location</label><input type="text" id="location" class="input-field" placeholder="Rack-A1"></div>
+                <div><label>Price (GST Included)</label><input type="number" id="price" class="input-field" placeholder="&#8377; Enter bill price"></div>
+                <div><label>Qty</label><input type="number" id="quantity" class="input-field" placeholder="Stock"></div>
+                <button id="submitBtn" class="btn btn-success" onclick="addOrUpdateItem()" style="width: 100%;">💾 SAVE PART</button>
+            </div>
+        </div>
+
+        <div class="glass-panel" data-feature-toggle="smartImport">
+            <h3 style="margin-top:0; color: var(--accent);">AI Smart Inventory Import</h3>
+            <div class="import-toolbar">
+                <div>
+                    <label>Choose Excel / CSV / DOCX / PDF / TXT</label>
+                    <input type="file" id="smartImportFile" class="input-field" accept=".xlsx,.xls,.csv,.txt,.docx,.pdf">
+                </div>
+                <div>
+                    <label>Stock Mode</label>
+                    <select id="smartImportMode" class="input-field">
+                        <option value="set">Set stock to file qty</option>
+                        <option value="add">Add file qty to stock</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="analyzeInventoryFile()">Review Import</button>
+                <button class="btn btn-success" onclick="confirmInventoryImport()">Confirm Selected</button>
+            </div>
+            <div id="smartImportStatus" class="import-status">Upload inventory list with columns like Part Name, Part No, Model, Rack, Price, Qty. Review before saving.</div>
+            <div id="smartImportReview" style="margin-top:15px; overflow-x:auto; display:none;">
+                <table class="review-table">
+                    <thead>
+                        <tr>
+                            <th>Use</th>
+                            <th>Status</th>
+                            <th>Part Name</th>
+                            <th>Part No.</th>
+                            <th>Model</th>
+                            <th>Loc.</th>
+                            <th>Price</th>
+                            <th>Qty</th>
+                            <th>Confidence</th>
+                            <th>Review Note</th>
+                        </tr>
+                    </thead>
+                    <tbody id="smartImportRows"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="glass-panel" style="display: flex; gap:15px; align-items: center;">
+            <div style="flex: 1;"><input type="text" id="searchInput" class="search-input" onkeyup="searchTable()" placeholder="🔍 Quick Search Industrial Database..."></div>
+            <button class="btn btn-primary" onclick="exportToExcel()">📊 EXCEL REPORT</button>
+        </div>
+
+        <div class="glass-panel" style="padding: 10px; overflow-x: auto;">
+            <table id="inventoryTable">
+                <thead>
+                    <tr>
+                        <th>Industrial Part Name</th>
+                        <th>Part No.</th>
+                        <th>Model</th>
+                        <th>Loc.</th>
+                        <th>Price Without GST</th>
+                        <th>Qty</th>
+                        <th>Price With GST</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="inventoryBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBSOKAzfzDGe9eEXqSPhtStRLQNIIii-KY",
+            authDomain: "paulautomobile-f5cb5.firebaseapp.com",
+            databaseURL: "https://paulautomobile-f5cb5-default-rtdb.firebaseio.com",
+            projectId: "paulautomobile-f5cb5",
+            storageBucket: "paulautomobile-f5cb5.firebasestorage.app",
+            messagingSenderId: "66772205496",
+            appId: "1:66772205496:web:d5f94be95583be9e49594d"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        AppCore.requireAuth(["owner", "manager", "store"]);
+        AppCore.requireFeature(db, "inventory");
+        AppCore.applySettingsToNav(db);
+        const inventoryRef = db.ref('inventory');
+        let currentEditKey = null;
+        let latestInventoryData = null;
+        let lowStockThreshold = AppCore.LOW_STOCK_THRESHOLD;
+
+        AppCore.readSettings(db).then((settings) => {
+            lowStockThreshold = AppCore.toNumber(settings.stock.lowStockThreshold || AppCore.LOW_STOCK_THRESHOLD);
+            if (latestInventoryData) displayItems(latestInventoryData);
+        });
+
+        // Number Formatter logic
+        const formatMoney = (amount) => {
+            return Number(amount).toLocaleString('en-IN', { 
+                minimumFractionDigits: 2, 
+                maximumFractionDigits: 2 
+            });
+        };
+
+        inventoryRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            latestInventoryData = data;
+            displayItems(data);
+        });
+
+        function addOrUpdateItem() {
+            let name = document.getElementById('itemName').value;
+            let partNo = document.getElementById('partNumber').value;
+            let model = document.getElementById('vehModel').value;
+            let loc = document.getElementById('location').value;
+            let price = parseFloat(document.getElementById('price').value);
+            let qty = parseInt(document.getElementById('quantity').value);
+
+            if(!name || !partNo || isNaN(price)) { alert("Fill all details!"); return; }
+
+            let itemData = Object.assign({ name, partNo, model, loc, qty, timestamp: Date.now() }, AppCore.normalizeInventoryPricing(price));
+
+            if(currentEditKey) {
+                AppCore.write('inventory/' + currentEditKey, 'update', itemData, { action: 'inventory_update_legacy', partNo }).then(() => {
+                    currentEditKey = null;
+                    document.getElementById('submitBtn').innerText = "SAVE PART";
+                    clearInputs();
+                });
+            } else {
+                AppCore.pushCloud('inventory', itemData, { action: 'inventory_create_legacy', partNo }).then(() => clearInputs());
+            }
+        }
+
+        function clearInputs() {
+            document.querySelectorAll('.input-field').forEach(i => i.value = '');
+        }
+
+        function displayItems(data) {
+            let body = document.getElementById('inventoryBody');
+            body.innerHTML = "";
+            if(!data) return;
+
+            Object.keys(data).forEach((key) => {
+                let item = data[key];
+                let qty = parseInt(item.qty) || 0;
+                let isLowStock = qty < lowStockThreshold;
+                let alertClass = isLowStock ? 'class="low-stock"' : '';
+                
+                // Applying Indian Formatting
+                let formattedPrice = formatMoney(AppCore.getInventoryTaxablePrice(item));
+                let formattedTotal = formatMoney(AppCore.getInventoryInclusivePrice(item));
+
+                body.innerHTML += `
+                    <tr ${alertClass}>
+                        <td><strong>${item.name}</strong> ${isLowStock ? 'LOW' : ''}</td>
+                        <td style="font-family: monospace;">${item.partNo}</td>
+                        <td>${item.model}</td>
+                        <td><span class="loc-tag">${item.loc}</span></td>
+                        <td><span class="rupee-symbol">&#8377;</span> ${formattedPrice}</td>
+                        <td><strong>${qty}</strong></td>
+                        <td class="price-highlight"><span class="rupee-symbol">&#8377;</span> ${formattedTotal}</td>
+                        <td>
+                            <button onclick="editItem('${key}')" style="background:none; border:none; color:#ffc107; cursor:pointer; font-weight:bold;">EDIT</button> | 
+                            <button onclick="deleteItem('${key}')" style="background:none; border:none; color:#ff416c; cursor:pointer; font-weight:bold;">DEL</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function editItem(key) {
+            inventoryRef.child(key).once('value', (snapshot) => {
+                let itm = snapshot.val();
+                document.getElementById('itemName').value = itm.name;
+                document.getElementById('partNumber').value = itm.partNo;
+                document.getElementById('vehModel').value = itm.model;
+                document.getElementById('location').value = itm.loc;
+                document.getElementById('price').value = AppCore.getInventoryInclusivePrice(itm);
+                document.getElementById('quantity').value = itm.qty;
+                currentEditKey = key;
+                document.getElementById('submitBtn').innerText = "UPDATE PART";
+                window.scrollTo(0,0);
+            });
+        }
+
+        function deleteItem(key) {
+            if(confirm("Delete this part?")) AppCore.write('inventory/' + key, 'remove', null, { action: 'inventory_delete_legacy', key });
+        }
+
+        function searchTable() {
+            let q = document.getElementById("searchInput").value.toUpperCase();
+            let rows = document.querySelectorAll("#inventoryTable tr:not(:first-child)");
+            rows.forEach(row => row.style.display = row.innerText.toUpperCase().includes(q) ? "" : "none");
+        }
+
+        function exportToExcel() {
+            let table = document.getElementById("inventoryTable");
+            let wb = XLSX.utils.table_to_book(table);
+            XLSX.writeFile(wb, "Paul_Auto_Inventory.xlsx");
+        }
+
+        function clearAllData() { 
+            if(prompt("Password?") === "HACK") AppCore.write('inventory', 'remove', null, { action: 'inventory_purge_legacy' }); 
+        }
+    </script>
+    <script src="inventory-pro.js"></script>
+    <script src="inventory-import.js"></script>
+</body>
+</html>

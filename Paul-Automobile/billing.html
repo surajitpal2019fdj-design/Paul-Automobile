@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paul Automobile - Tax Invoice</title>
+    <meta name="theme-color" content="#005a9c">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="entry-animations.css">
+    <link rel="stylesheet" href="premium-crm.css?v=20260618b">
+    <script src="pwa.js" defer></script>
+    <script src="entry-animations.js" defer></script>
+    <script src="premium-crm.js?v=20260618b" defer></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <script src="app-core.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root { --blue: #005a9c; --orange: #f26522; }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; background-color: #444; }
+
+        .no-print { 
+            padding: 15px; background: #222; text-align: center; 
+            position: sticky; top: 0; z-index: 1000; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+        }
+        .btn { padding: 10px 25px; cursor: pointer; font-weight: bold; border-radius: 4px; border: none; color: white; text-transform: uppercase; }
+        .btn-whatsapp { background: #25d366; color: #062c12; }
+
+        .invoice-box { 
+            width: 210mm; min-height: 297mm; margin: 20px auto; 
+            background: white; padding: 15mm; display: flex; 
+            flex-direction: column; border: 1px solid #000; 
+            box-shadow: 0 0 15px rgba(0,0,0,0.5); 
+        }
+
+        .tax-invoice-label { 
+            font-size: 32px; font-weight: 900; text-transform: uppercase; 
+            letter-spacing: 5px; text-align: center; border-bottom: 2.5px solid #000; 
+            padding-bottom: 10px; margin-bottom: 20px; color: #000;
+            width: 100%; border-top: none; border-left: none; border-right: none;
+            background: transparent; outline: none; cursor: pointer; appearance: auto;
+        }
+
+        .gst-info { text-align: right; font-weight: bold; font-size: 14px; margin-bottom: 5px; }
+        .customer-gst-field { margin-top: 8px; display: none; }
+
+        .info-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .info-table td { border: 1px solid #000; padding: 12px; font-size: 14px; width: 50%; vertical-align: top; }
+        .info-table strong { display: block; margin-bottom: 5px; color: var(--blue); }
+        
+        .info-table input { 
+            border: none; width: 100%; outline: none; font-weight: bold; 
+            font-size: 14px; background: transparent; border-bottom: 1px dashed #ccc;
+            padding: 2px 0;
+        }
+
+        .items-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .items-table th, .items-table td { border: 1px solid #000; padding: 8px; font-size: 13px; }
+        .items-table th { background: #f2f2f2; text-transform: uppercase; font-weight: bold; }
+        .items-table input, .items-table select { border: none; width: 100%; outline: none; font-size: 14px; background: transparent; }
+        .items-table select { font-weight: 600; color: var(--blue); cursor: pointer; }
+
+        .bottom-grid { display: grid; grid-template-columns: 1.3fr 0.7fr 1.1fr; border: 1px solid #000; }
+        .bank-details { padding: 12px; border-right: 1px solid #000; font-size: 12px; line-height: 1.8; }
+        .qr-section { padding: 10px; border-right: 1px solid #000; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .qr-section img { width: 90px; height: 90px; }
+        
+        .total-table { width: 100%; border-collapse: collapse; }
+        .total-table td { padding: 8px; text-align: right; border-bottom: 1px solid #000; font-size: 14px; }
+        .grand-total-row { background: #eee; font-weight: bold; font-size: 18px; }
+        .gst-control { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; font-weight: 800; }
+        .gst-control input { width: auto; }
+
+        .signature-area { display: flex; justify-content: space-between; padding: 40px 15px 10px; font-weight: bold; font-size: 14px; }
+
+        /* Payment Inputs Style */
+        .pay-input { border: 1px solid #ccc !important; padding: 2px 5px; background: #fff !important; width: 80px !important; text-align: right; border-radius: 4px; }
+
+        @media print {
+            .no-print, .add-row, .pay-input { display: none !important; }
+            .invoice-box { margin: 0 auto; width: 100%; min-height: auto; border: 1px solid #000; box-shadow: none; padding: 8mm; }
+            body { background: white; }
+            @page { size: A4; margin: 8mm; }
+            #receivedAmtDisplay { display: inline !important; } /* প্রিন্টে দেখাবে */
+            select { appearance: none; -webkit-appearance: none; color: #000 !important; } /* রিমুভ ড্রপডাউন অ্যারো */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <button id="savePrintBtn" class="btn" onclick="saveAndPrint()" style="background:var(--blue);">PRINT & SAVE TO CLOUD</button>
+        <button class="btn" onclick="downloadInvoicePDF()" style="background:#111827;">PDF DOWNLOAD</button>
+        <button class="btn" onclick="shareInvoicePDF()" style="background:#7c3aed;">PDF SHARE</button>
+        <button class="btn btn-whatsapp" onclick="shareInvoiceWhatsApp()">WHATSAPP INVOICE</button>
+        <a href="home.html" style="color:white; text-decoration:none; margin-left:25px; font-weight:bold;">BACK TO HOME</a>
+    </div>
+
+    <div class="invoice-box">
+        <div class="gst-info">GSTIN: 19CTMPP2543J1Z5</div>
+        
+        <select id="invoiceType" class="tax-invoice-label">
+            <option value="TAX INVOICE">TAX INVOICE</option>
+            <option value="LABOUR INVOICE">LABOUR INVOICE</option>
+            <option value="PARTS INVOICE">PARTS INVOICE</option>
+            <option value="ESTIMATE / QUOTATION">ESTIMATE / QUOTATION</option>
+        </select>
+        
+        <table class="info-table">
+            <tr>
+                <td>
+                    <strong>BILLED TO (Customer Name):</strong>
+                    <input type="text" id="custName" placeholder="Enter Customer Name">
+                    <input type="text" id="custContact" placeholder="Address / Contact No.">
+                    <div id="customerGstBlock" class="customer-gst-field">
+                        <strong style="margin-top:8px;">CUSTOMER GSTIN:</strong>
+                        <input type="text" id="custGstNo" placeholder="Customer GST No.">
+                    </div>
+                </td>
+                <td>
+                    <strong>INVOICE DETAILS:</strong>
+                    Date: <span id="billDate" style="font-weight:bold;"></span><br>
+                    Inv No: <input type="text" id="invoiceId" placeholder="PA/26/01">
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <strong>VEHICLE MODEL:</strong>
+                    <input type="text" id="vehModel" placeholder="e.g. TATA 4825">
+                </td>
+                <td>
+                    <strong>REGISTRATION / CHASSIS NO:</strong>
+                    <input type="text" id="regNo" placeholder="WB-XX-XXXX" style="text-transform:uppercase;">
+                </td>
+            </tr>
+        </table>
+
+        <div class="items-container">
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th width="5%">SL</th>
+                        <th width="13%">Type</th>
+                        <th width="17%">Part No.</th>
+                        <th width="35%">Description of Goods/Services</th>
+                        <th width="8%">Qty</th>
+                        <th width="12%">Rate</th>
+                        <th width="10%">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="billItems">
+                    <tr>
+                        <td align="center">1</td>
+                        <td>
+                            <select class="item-type">
+                                <option value="Part">Part (Parts)</option>
+                                <option value="Labour">Labour (Service)</option>
+                            </select>
+                        </td>
+                        <td><input type="text" placeholder="Part No." class="part-no" list="inventoryPartOptions"></td>
+                        <td><input type="text" placeholder="Item/Task Name" class="item-name"></td>
+                        <td><input type="number" value="1" class="calc qty" style="text-align:center;"></td>
+                        <td><input type="number" value="0" class="calc rate" style="text-align:right;"></td>
+                        <td align="right"><strong><span class="row-total">0.00</span></strong></td>
+                    </tr>
+                </tbody>
+            </table>
+            <button class="add-row" onclick="addRow()" style="cursor:pointer; padding:5px 15px; border:1px solid #000; background:#eee;">+ Add Line</button>
+            <datalist id="inventoryPartOptions"></datalist>
+        </div>
+
+        <div class="footer-wrapper" style="margin-top:auto;">
+            <div class="bottom-grid">
+                <div class="bank-details">
+                    <strong>BANK ACCOUNT DETAILS:</strong><br>
+                    Bank: <strong>UCO BANK</strong>, Dankuni Branch<br>
+                    A/C: <strong>21390210002438</strong> | IFSC: <strong>UCBA0002139</strong><br>
+                    UPI: <strong>9330005462@ucobank</strong>
+                </div>
+                <div class="qr-section">
+                    <div style="font-size:9px; font-weight:bold; margin-bottom:5px;">SCAN & PAY</div>
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=upi://pay?pa=9330005462@ucobank&pn=PAUL%20AUTOMOBILE" alt="QR">
+                </div>
+                <div class="totals-box">
+                    <table class="total-table">
+                        <tr><td>Parts Amount (GST Included):</td><td><span id="partsTotal">0.00</span></td></tr>
+                        <tr><td>Labour Amount (Before GST):</td><td><span id="labourTotal">0.00</span></td></tr>
+                        <tr><td>Sub-Total Before GST:</td><td><span id="subTotal">0.00</span></td></tr>
+                        <tr>
+                            <td>
+                                <label class="gst-control">Labour GST (18%)
+                                    <input type="checkbox" id="gstToggle" checked onchange="calculate()">
+                                </label>
+                            </td>
+                            <td><span id="gstTotal">0.00</span></td>
+                        </tr>
+                        <tr class="grand-total-row"><td>GRAND TOTAL:</td><td>Rs. <span id="grandTotal">0.00</span></td></tr>
+                        <tr>
+                            <td>Amount Received:</td>
+                            <td>
+                                <input type="number" id="receivedAmt" class="pay-input" value="0" oninput="calculate()">
+                                <span id="receivedAmtDisplay" style="display:none; font-weight:bold;">0.00</span>
+                            </td>
+                        </tr>
+                        <tr class="no-print">
+                            <td>Payment Mode:</td>
+                            <td>
+                                <select id="paymentMode" class="pay-input" style="width:120px !important;">
+                                    <option>Cash</option>
+                                    <option>UPI</option>
+                                    <option>Bank Transfer</option>
+                                    <option>Card</option>
+                                    <option>Credit</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="color:red; font-weight:bold;">Balance Due:</td>
+                            <td style="color:red; font-weight:bold;">Rs. <span id="balanceDue">0.00</span></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="signature-area">
+                <div>Receiver's Signature</div>
+                <div style="text-align:center;">For M/S. PAUL AUTOMOBILE<br><br><br>Authorised Signatory</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBSOKAzfzDGe9eEXqSPhtStRLQNIIii-KY",
+            authDomain: "paulautomobile-f5cb5.firebaseapp.com",
+            databaseURL: "https://paulautomobile-f5cb5-default-rtdb.firebaseio.com",
+            projectId: "paulautomobile-f5cb5",
+            storageBucket: "paulautomobile-f5cb5.firebasestorage.app",
+            messagingSenderId: "66772205496",
+            appId: "1:66772205496:web:d5f94be95583be9e49594d"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        const d = new Date();
+        const dateStr = d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+        document.getElementById('billDate').innerText = dateStr;
+
+        function getPhoneNumber(value) {
+            const digits = String(value || "").replace(/\D/g, "");
+            if (digits.length === 10) return "91" + digits;
+            if (digits.length === 12 && digits.startsWith("91")) return digits;
+            if (digits.length > 10) return "91" + digits.slice(-10);
+            return "";
+        }
+
+        function openWhatsAppMessage(phone, message) {
+            const base = phone ? `https://wa.me/${phone}` : "https://wa.me/";
+            window.open(`${base}?text=${encodeURIComponent(message)}`, "_blank");
+        }
+
+        function collectBillItems() {
+            return Array.from(document.querySelectorAll('#billItems tr')).map((row, index) => {
+                const qty = parseFloat(row.querySelector('.qty').value) || 0;
+                const rate = parseFloat(row.querySelector('.rate').value) || 0;
+                return {
+                    sl: index + 1,
+                    itemType: row.querySelector('.item-type').value,
+                    itemName: row.querySelector('.item-name').value.trim(),
+                    qty: qty,
+                    rate: rate,
+                    total: qty * rate
+                };
+            }).filter(item => item.itemName || item.total > 0);
+        }
+
+        function buildInvoiceMessage() {
+            calculate();
+            const items = collectBillItems();
+            const invoiceNo = document.getElementById('invoiceId').value || "N/A";
+            const customer = document.getElementById('custName').value || "Customer";
+            const vehicle = document.getElementById('regNo').value || "N/A";
+            const total = document.getElementById('grandTotal').innerText;
+            const received = document.getElementById('receivedAmt').value || "0";
+            const due = document.getElementById('balanceDue').innerText;
+            const itemLines = items.length ? items.map(item => `${item.sl}. ${item.itemName || item.itemType} x ${item.qty} = Rs. ${item.total.toFixed(2)}`).join("\n") : "No line items entered";
+
+            return [
+                `Paul Automobile`,
+                `${document.getElementById('invoiceType').value} #${invoiceNo}`,
+                `Date: ${document.getElementById('billDate').innerText}`,
+                `Customer: ${customer}`,
+                `Vehicle: ${vehicle}`,
+                "",
+                itemLines,
+                "",
+                `Grand Total: Rs. ${total}`,
+                `Received: Rs. ${received}`,
+                `Balance Due: Rs. ${due}`,
+                `UPI: 9330005462@ucobank`,
+                `Thank you.`
+            ].join("\n");
+        }
+
+        function shareInvoiceWhatsApp() {
+            const phone = getPhoneNumber(document.getElementById('custContact').value);
+            if (!phone && !confirm("No phone number found in customer contact. Open WhatsApp with invoice draft?")) return;
+            openWhatsAppMessage(phone, buildInvoiceMessage());
+        }
+
+        function addRow() {
+            const tbody = document.getElementById('billItems');
+            const rowCount = tbody.rows.length + 1;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td align="center">${rowCount}</td>
+                <td>
+                    <select class="item-type">
+                        <option value="Part">Part (Parts)</option>
+                        <option value="Labour">Labour (Service)</option>
+                    </select>
+                </td>
+                <td><input type="text" placeholder="Item/Task Name" class="item-name"></td>
+                <td><input type="number" value="1" class="calc qty" style="text-align:center;"></td>
+                <td><input type="number" value="0" class="calc rate" style="text-align:right;"></td>
+                <td align="right"><strong><span class="row-total">0.00</span></strong></td>
+            `;
+            tbody.appendChild(tr);
+            attachEvents();
+        }
+
+        function calculate() {
+            let sub = 0;
+            document.querySelectorAll('#billItems tr').forEach(row => {
+                const q = parseFloat(row.querySelector('.qty').value) || 0;
+                const r = parseFloat(row.querySelector('.rate').value) || 0;
+                const t = q * r;
+                row.querySelector('.row-total').innerText = t.toFixed(2);
+                sub += t;
+            });
+            const gst = sub * 0.18;
+            const grandTotal = sub + gst;
+            const received = parseFloat(document.getElementById('receivedAmt').value) || 0;
+            const due = grandTotal - received;
+
+            document.getElementById('subTotal').innerText = sub.toFixed(2);
+            document.getElementById('gstTotal').innerText = gst.toFixed(2);
+            document.getElementById('grandTotal').innerText = grandTotal.toFixed(2);
+            document.getElementById('balanceDue').innerText = due.toFixed(2);
+            document.getElementById('receivedAmtDisplay').innerText = received.toFixed(2);
+        }
+
+        function attachEvents() {
+            document.querySelectorAll('.calc').forEach(i => i.oninput = calculate);
+        }
+        attachEvents();
+
+        async function saveAndPrint() {
+            const invNo = document.getElementById('invoiceId').value || "N/A";
+            const billType = document.getElementById('invoiceType').value; 
+            const totalAmt = document.getElementById('grandTotal').innerText;
+            const receivedAmt = document.getElementById('receivedAmt').value;
+            const cName = document.getElementById('custName').value || "Unknown";
+            const cContact = document.getElementById('custContact').value || "N/A";
+            const vRegNo = document.getElementById('regNo').value || "N/A";
+            const vModel = document.getElementById('vehModel').value || "N/A";
+            const billItems = collectBillItems();
+
+            // 1. Save Data for Home Page & VIP Customer Logic
+            const billData = {
+                invoiceNo: invNo,
+                billType: billType,
+                customer: cName,
+                contact: cContact,         
+                vehicleNo: vRegNo,         
+                vehicleModel: vModel,
+                amount: totalAmt, 
+                receivedAmt: receivedAmt, 
+                items: billItems,
+                date: document.getElementById('billDate').innerText,
+                timestamp: Date.now()
+            };
+
+            // 2. Auto Inventory Deduction Logic (স্টক কমানোর লজিক)
+            billItems.forEach(item => {
+                const itemType = item.itemType;
+                const itemName = item.itemName;
+                const soldQty = item.qty;
+                
+                // শুধুমাত্র পার্টস হলে স্টক কমবে, লেবার হলে কমবে না
+                if(itemType === "Part" && itemName !== "" && soldQty > 0) {
+                    database.ref('inventory').orderByChild('name').equalTo(itemName).once('value', snapshot => {
+                        if(snapshot.exists()) {
+                            snapshot.forEach(child => {
+                                let currentQty = parseFloat(child.val().qty) || 0;
+                                let newQty = currentQty - soldQty;
+                                AppCore.write('inventory/' + child.key, 'update', { qty: newQty < 0 ? 0 : newQty }, { action: 'legacy_invoice_stock_out', invoiceNo: invNo }); 
+                            });
+                        } else {
+                            // নাম না পেলে পার্ট নম্বর দিয়ে খুঁজবে
+                            database.ref('inventory').orderByChild('partNo').equalTo(itemName).once('value', snap2 => {
+                                if(snap2.exists()) {
+                                    snap2.forEach(child2 => {
+                                        let currentQty = parseFloat(child2.val().qty) || 0;
+                                        let newQty = currentQty - soldQty;
+                                        AppCore.write('inventory/' + child2.key, 'update', { qty: newQty < 0 ? 0 : newQty }, { action: 'legacy_invoice_stock_out', invoiceNo: invNo });
+                                    });
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+
+            // 3. Save to Firebase and Print
+            AppCore.write('sales/' + invNo.replace(/\//g, "-"), 'set', billData, { action: 'legacy_invoice_save', invoiceNo: invNo })
+            .then(() => {
+                alert("Saved to Cloud & Inventory Updated Successfully!");
+                window.print();
+            })
+            .catch((error) => {
+                alert("Error saving to cloud. Printing anyway.");
+                window.print();
+            });
+        }
+    </script>
+    <script src="billing-pro.js"></script>
+</body>
+</html>

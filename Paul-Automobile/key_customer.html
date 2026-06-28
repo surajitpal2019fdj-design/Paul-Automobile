@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Key Customers | Paul Automobile</title>
+    <meta name="theme-color" content="#0b101e">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="entry-animations.css">
+    <link rel="stylesheet" href="premium-crm.css?v=20260618b">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <script src="pwa.js" defer></script>
+    <script src="entry-animations.js" defer></script>
+    <script src="premium-crm.js?v=20260618b" defer></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="app-core.js"></script>
+
+    <style>
+        :root { 
+            --primary: #ffc107; /* Gold/VIP Theme */
+            --accent: #f26522; --red: #ff416c; --green: #38ef7d; --cyan: #00d2ff;
+            --glass: rgba(255, 255, 255, 0.05); --border: rgba(255, 255, 255, 0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Poppins', sans-serif; background-color: #0b101e;
+            background-image: radial-gradient(circle at 50% 0%, rgba(255, 193, 7, 0.15) 0%, transparent 60%);
+            display: flex; color: #f1f5f9; min-height: 100vh;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar { 
+            width: 260px; background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(20px); 
+            height: 100vh; position: fixed; padding: 30px 20px; border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; z-index: 100; overflow-y: auto;
+        }
+        .sidebar h2 { font-size: 20px; font-weight: 800; margin-bottom: 30px; color: var(--cyan); text-align: center; }
+        .nav-link { display: flex; align-items: center; padding: 12px 15px; color: #cbd5e1; text-decoration: none; border-radius: 12px; margin-bottom: 8px; transition: 0.3s; font-size: 14px; cursor: pointer; }
+        .nav-link:hover { background: rgba(0, 210, 255, 0.1); color: var(--cyan); }
+        .nav-link.active { background: rgba(255, 193, 7, 0.1); color: var(--primary); border: 1px solid rgba(255, 193, 7, 0.3); box-shadow: 0 0 10px rgba(255, 193, 7, 0.2); }
+        .nav-link i { margin-right: 12px; font-size: 20px; }
+
+        .main-content { margin-left: 260px; width: calc(100% - 260px); padding: 40px; }
+
+        /* --- HEADER --- */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .header h1 { font-size: 24px; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .header h1 i { color: var(--primary); font-size: 28px; text-shadow: 0 0 15px var(--primary); }
+
+        /* --- ADD CUSTOMER FORM --- */
+        .form-panel { 
+            background: rgba(15, 23, 42, 0.6); padding: 25px; border-radius: 16px; 
+            border: 1px solid rgba(255, 193, 7, 0.3); margin-bottom: 30px;
+            box-shadow: inset 0 0 20px rgba(255, 193, 7, 0.05);
+        }
+        .form-grid { display: grid; grid-template-columns: 2fr 1.5fr 1.5fr 2fr auto; gap: 15px; align-items: end; }
+        .input-box label { font-size: 11px; color: #94a3b8; text-transform: uppercase; margin-bottom: 5px; display: block; font-weight: 600; }
+        .input-box input { 
+            width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid var(--border); 
+            background: rgba(0,0,0,0.5); color: #fff; outline: none; transition: 0.3s; 
+            font-family: 'Poppins', sans-serif; font-size: 13px;
+        }
+        .input-box input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(255, 193, 7, 0.2); }
+        
+        .btn-add { 
+            background: var(--primary); color: #000; padding: 12px 20px; border: none; 
+            border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; height: 44px;
+            display: flex; align-items: center; gap: 5px; font-family: 'Poppins', sans-serif;
+        }
+        .btn-add:hover { box-shadow: 0 0 15px var(--primary); transform: translateY(-2px); background: #fff;}
+
+        /* --- CUSTOMER LIST --- */
+        .list-panel { background: rgba(15, 23, 42, 0.6); padding: 25px; border-radius: 16px; border: 1px solid var(--border); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        th { text-align: left; padding: 15px; color: var(--primary); font-size: 12px; border-bottom: 2px solid var(--border); text-transform: uppercase; }
+        td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; vertical-align: middle;}
+        
+        .vip-badge { background: rgba(255, 193, 7, 0.1); color: var(--primary); padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; border: 1px solid var(--primary); margin-left: 10px;}
+        .car-plate { font-family: monospace; background: rgba(255,255,255,0.1); padding: 4px 8px; border-radius: 4px; letter-spacing: 1px;}
+        
+        .btn-action { background: transparent; border: none; color: #94a3b8; cursor: pointer; transition: 0.3s; padding: 5px; margin-right: 5px; }
+        .btn-action:hover { color: #fff; transform: scale(1.1); }
+        .btn-delete:hover { color: var(--red); }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>PAUL AUTOMOBILE</h2>
+        <a href="home.html" class="nav-link"><i class="material-icons-round">analytics</i> <span>Dashboard</span></a>
+        <a href="billing.html" class="nav-link"><i class="material-icons-round">receipt_long</i> <span>Create Invoice</span></a>
+        <a href="new_index.html" class="nav-link"><i class="material-icons-round">inventory</i> <span>Inventory</span></a>
+        <a href="parts_finder.html" class="nav-link"><i class="material-icons-round">manage_search</i> <span>Parts Finder</span></a>
+        <a href="key_customer.html" class="nav-link active"><i class="material-icons-round">star</i> <span>Key Customer</span></a>
+        <a href="pro_tools.html" class="nav-link"><i class="material-icons-round">admin_panel_settings</i> <span>Pro Tools</span></a>
+        <a onclick="AppCore.logout()" class="nav-link" style="margin-top: auto; color: var(--red)"><i class="material-icons-round">logout</i> <span>Logout</span></a>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1><i class="material-icons-round">workspace_premium</i> VIP Customer Database</h1>
+        </div>
+
+        <div class="form-panel">
+            <h3 style="margin-bottom: 20px; font-size: 16px; color: #e2e8f0;">Register New VIP Client</h3>
+            <div class="form-grid">
+                <div class="input-box">
+                    <label>Client Name</label>
+                    <input type="text" id="custName" placeholder="e.g. Ramesh Transport" autocomplete="off">
+                </div>
+                <div class="input-box">
+                    <label>Phone Number</label>
+                    <input type="number" id="custPhone" placeholder="e.g. 9876543210" autocomplete="off">
+                </div>
+                <div class="input-box">
+                    <label>Vehicle Number</label>
+                    <input type="text" id="custVehicle" placeholder="e.g. WB 11 B 1234" style="text-transform: uppercase;" autocomplete="off">
+                </div>
+                <div class="input-box">
+                    <label>Address</label>
+                    <input type="text" id="custAddress" placeholder="e.g. Howrah, WB" autocomplete="off">
+                </div>
+                <button class="btn-add" onclick="addCustomer()"><i class="material-icons-round" style="font-size: 18px;">add_circle</i> ADD TO VIP</button>
+            </div>
+        </div>
+
+        <div class="list-panel">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Client Details</th>
+                        <th>Contact</th>
+                        <th>Address</th> <th>Primary Vehicle</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="customerList">
+                    <tr><td colspan='5' style='text-align:center; padding: 30px; color: #64748b;'>Loading securely from Realtime Database...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // --- FIREBASE REALTIME DATABASE CONNECTION ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBSOKAzfzDGe9eEXqSPhtStRLQNIIii-KY",
+            authDomain: "paulautomobile-f5cb5.firebaseapp.com",
+            databaseURL: "https://paulautomobile-f5cb5-default-rtdb.firebaseio.com",
+            projectId: "paulautomobile-f5cb5",
+            storageBucket: "paulautomobile-f5cb5.firebasestorage.app",
+            messagingSenderId: "66772205496",
+            appId: "1:66772205496:web:d5f94be95583be9e49594d"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        AppCore.requireAuth(["owner", "manager", "billing"]);
+        AppCore.requireFeature(db, "keyCustomer");
+        AppCore.applySettingsToNav(db);
+
+        // --- READ DATA IN REAL-TIME ---
+        db.ref('key_customers').on('value', (snapshot) => {
+            const data = snapshot.val();
+            const tbody = document.getElementById('customerList');
+            tbody.innerHTML = ""; 
+
+            if(data) {
+                Object.keys(data).reverse().forEach(key => {
+                    let item = data[key];
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>
+                                <strong>${AppCore.escapeHtml(item.name)}</strong> 
+                                <span class="vip-badge">VIP</span>
+                            </td>
+                            <td style="color: #94a3b8;"><i class="material-icons-round" style="font-size: 14px; vertical-align: middle;">call</i> ${AppCore.escapeHtml(item.phone)} ${AppCore.contactActions(item.phone, `Namaskar ${item.name || "Customer"}, Paul Automobile theke bolchi.`)}</td>
+                            
+                            <td style="color: #cbd5e1; font-size: 13px;"><i class="material-icons-round" style="font-size: 14px; vertical-align: middle; color: var(--primary);">location_on</i> ${AppCore.escapeHtml(item.address || 'N/A')}</td>
+                            
+                            <td><span class="car-plate">${AppCore.escapeHtml(item.vehicle)}</span></td>
+                            <td style="text-align: right;">
+                                <button class="btn-action btn-delete" onclick="deleteCustomer('${key}')" title="Remove Client">
+                                    <i class="material-icons-round">delete_outline</i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } else {
+                tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; padding: 30px; color: #64748b;'>No VIP customers registered yet.</td></tr>";
+            }
+        });
+
+        // --- WRITE DATA TO DATABASE ---
+        function addCustomer() {
+            const name = document.getElementById('custName').value.trim();
+            const phone = document.getElementById('custPhone').value.trim();
+            const vehicle = document.getElementById('custVehicle').value.trim().toUpperCase();
+            const address = document.getElementById('custAddress').value.trim(); // NEW ADDRESS VARIABLE
+
+            // Verify all fields are filled
+            if(name && phone && vehicle && address) {
+                AppCore.pushCloud('key_customers', {
+                    name: name,
+                    phone: phone,
+                    vehicle: vehicle,
+                    address: address, // NEW ADDRESS SAVED TO DB
+                    timestamp: firebase.database.ServerValue.TIMESTAMP
+                }).then(() => {
+                    AppCore.audit("VIP_CUSTOMER_CREATED", { name, vehicle });
+                    // Success Notification
+                    alert("✅ VIP Customer Data Successfully Saved to Realtime Database!");
+                    
+                    // Clear inputs automatically
+                    document.getElementById('custName').value = "";
+                    document.getElementById('custPhone').value = "";
+                    document.getElementById('custVehicle').value = "";
+                    document.getElementById('custAddress').value = ""; // CLEAR ADDRESS
+                }).catch((error) => {
+                    alert("❌ Error saving data: " + error.message);
+                });
+            } else {
+                alert("⚠️ Please fill all details (Name, Phone, Vehicle, and Address) to add a VIP customer.");
+            }
+        }
+
+        // --- DELETE DATA FROM DATABASE ---
+        function deleteCustomer(key) {
+            if (!AppCore.requireOwner("Only owner/admin can delete customer details.")) return;
+            if(confirm("Are you sure you want to permanently delete this VIP customer from the database?")) {
+                AppCore.write('key_customers/' + key, 'remove', null, { action: 'vip_customer_delete', key }).then(() => {
+                    AppCore.audit("VIP_CUSTOMER_DELETED", { key });
+                    alert("🗑️ Customer successfully removed from Realtime Database.");
+                });
+            }
+        }
+    </script>
+</body>
+</html>

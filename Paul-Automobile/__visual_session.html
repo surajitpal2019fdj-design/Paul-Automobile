@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<script>
+sessionStorage.setItem("isLoggedIn", "true");
+sessionStorage.setItem("paulAutoUser", JSON.stringify({
+    username: "visual-test",
+    displayName: "Visual Test",
+    role: "owner",
+    loginAt: Date.now()
+}));
+location.replace("home.html");
+</script>

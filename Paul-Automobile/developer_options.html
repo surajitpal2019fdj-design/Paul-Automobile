@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paul Automobile | Developer Options</title>
+    <meta name="theme-color" content="#020617">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="entry-animations.css">
+    <link rel="stylesheet" href="premium-crm.css?v=20260618b">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <script src="pwa.js" defer></script>
+    <script src="entry-animations.js" defer></script>
+    <script src="premium-crm.js?v=20260618b" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="app-core.js"></script>
+    <style>
+        :root {
+            --cyan: #00e5ff;
+            --green: #38ef7d;
+            --gold: #ffc107;
+            --red: #ff416c;
+            --violet: #8b5cf6;
+            --panel: rgba(2, 6, 23, 0.72);
+            --panel-strong: rgba(2, 6, 23, 0.92);
+            --border: rgba(148, 163, 184, 0.2);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            font-family: "Poppins", sans-serif;
+            background:
+                linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.74)),
+                radial-gradient(circle at 12% 10%, rgba(0,229,255,0.22), transparent 34%),
+                radial-gradient(circle at 88% 18%, rgba(56,239,125,0.16), transparent 30%),
+                #020617;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .video-bg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: .28;
+            z-index: -2;
+        }
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: -1;
+            background-image:
+                linear-gradient(rgba(0,229,255,0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56,239,125,0.05) 1px, transparent 1px);
+            background-size: 42px 42px;
+            transform: perspective(800px) rotateX(62deg) translateY(-180px) scale(1.6);
+            transform-origin: top;
+        }
+        .login-gate {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: grid;
+            place-items: center;
+            padding: 22px;
+            background: rgba(2,6,23,0.72);
+            backdrop-filter: blur(12px);
+        }
+        .login-panel {
+            width: min(520px, 94vw);
+            border: 1px solid rgba(0,229,255,0.34);
+            background: linear-gradient(145deg, rgba(2,6,23,0.92), rgba(15,23,42,0.72));
+            border-radius: 18px;
+            padding: 28px;
+            box-shadow: 0 32px 120px rgba(0,0,0,0.68), inset 0 0 34px rgba(0,229,255,0.08);
+            transform: perspective(900px) rotateX(4deg);
+        }
+        .terminal-strip {
+            display: flex;
+            gap: 7px;
+            margin-bottom: 18px;
+        }
+        .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
+        .dot:nth-child(2) { background: var(--gold); }
+        .dot:nth-child(3) { background: var(--green); }
+        .login-panel h1 {
+            font-size: 27px;
+            line-height: 1.1;
+            letter-spacing: .5px;
+            margin-bottom: 8px;
+        }
+        .login-panel h1 span { color: var(--cyan); text-shadow: 0 0 20px rgba(0,229,255,0.62); }
+        .login-panel p { color: #94a3b8; font-size: 13px; line-height: 1.65; margin-bottom: 18px; }
+        label { display: block; color: #94a3b8; font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 6px; }
+        input, select, textarea {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: rgba(2,6,23,0.68);
+            color: #f8fafc;
+            padding: 11px 12px;
+            font-family: inherit;
+            outline: none;
+        }
+        textarea { min-height: 90px; resize: vertical; line-height: 1.55; }
+        input:focus, select:focus, textarea:focus {
+            border-color: rgba(0,229,255,0.82);
+            box-shadow: 0 0 0 3px rgba(0,229,255,0.12);
+        }
+        .field-grid { display: grid; grid-template-columns: repeat(4, minmax(160px, 1fr)); gap: 12px; }
+        .field-grid.two { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
+        .field-grid.three { grid-template-columns: repeat(3, minmax(180px, 1fr)); }
+        .btn {
+            border: 1px solid transparent;
+            border-radius: 9px;
+            padding: 10px 13px;
+            font-weight: 900;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            text-decoration: none;
+            color: #f8fafc;
+        }
+        .btn-cyan { background: var(--cyan); color: #001018; }
+        .btn-green { background: var(--green); color: #04140a; }
+        .btn-gold { background: var(--gold); color: #111827; }
+        .btn-red { background: var(--red); color: #fff; }
+        .btn-dark { background: rgba(15,23,42,0.86); border-color: var(--border); }
+        .login-actions { display: grid; gap: 10px; margin-top: 14px; }
+        .error-line { color: #fecdd3; font-size: 12px; min-height: 18px; margin-top: 10px; }
+        .app-shell { min-height: 100vh; display: grid; grid-template-columns: 280px minmax(0, 1fr); }
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            padding: 22px 16px;
+            background: rgba(2,6,23,0.86);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 8px 20px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: rgba(0,229,255,0.12);
+            border: 1px solid rgba(0,229,255,0.36);
+            color: var(--cyan);
+        }
+        .brand h2 { font-size: 15px; line-height: 1.2; }
+        .brand p { color: #94a3b8; font-size: 11px; }
+        .nav-btn {
+            width: 100%;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            padding: 11px 12px;
+            background: transparent;
+            color: #cbd5e1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            text-align: left;
+            margin-bottom: 6px;
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            border-color: rgba(0,229,255,0.24);
+            background: rgba(0,229,255,0.09);
+            color: var(--cyan);
+        }
+        .main {
+            padding: 24px;
+            min-width: 0;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .topbar h1 { font-size: 24px; }
+        .topbar p { color: #94a3b8; font-size: 13px; margin-top: 4px; }
+        .top-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .panel {
+            display: none;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            background: var(--panel);
+            box-shadow: 0 22px 70px rgba(0,0,0,0.28);
+            margin-bottom: 18px;
+        }
+        .panel.active { display: block; }
+        .panel h3 {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 17px;
+            color: var(--cyan);
+            margin-bottom: 14px;
+        }
+        .notice {
+            border: 1px solid rgba(255,193,7,0.25);
+            background: rgba(255,193,7,0.08);
+            color: #fde68a;
+            border-radius: 11px;
+            padding: 12px 13px;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-bottom: 14px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .stat {
+            border: 1px solid var(--border);
+            background: rgba(15,23,42,0.62);
+            border-radius: 12px;
+            padding: 13px;
+        }
+        .stat span { display: block; color: #94a3b8; font-size: 11px; text-transform: uppercase; margin-bottom: 7px; }
+        .stat strong { font-size: 22px; color: #fff; }
+        .module-grid, .toggle-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(220px, 1fr));
+            gap: 10px;
+        }
+        .module-tile, .feature-toggle {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 13px;
+            background: rgba(15,23,42,0.62);
+        }
+        .module-tile strong, .feature-toggle strong { display: block; font-size: 13px; margin-bottom: 5px; }
+        .module-tile span, .feature-toggle span { display: block; color: #94a3b8; font-size: 11px; line-height: 1.5; }
+        .feature-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .switch { position: relative; display: inline-block; width: 50px; height: 28px; flex: 0 0 auto; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .switch-slider {
+            position: absolute;
+            inset: 0;
+            cursor: pointer;
+            border-radius: 999px;
+            background: rgba(148,163,184,0.34);
+            border: 1px solid var(--border);
+        }
+        .switch-slider:before {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            left: 4px;
+            bottom: 3px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            transition: .2s;
+        }
+        .switch input:checked + .switch-slider { background: rgba(56,239,125,0.42); border-color: rgba(56,239,125,0.72); }
+        .switch input:checked + .switch-slider:before { transform: translateX(21px); background: var(--green); }
+        .split {
+            display: grid;
+            grid-template-columns: minmax(260px, .8fr) minmax(0, 1.2fr);
+            gap: 14px;
+        }
+        .record-list {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: rgba(2,6,23,0.55);
+            min-height: 360px;
+            max-height: 560px;
+            overflow: auto;
+        }
+        .record-row {
+            display: block;
+            width: 100%;
+            border: 0;
+            border-bottom: 1px solid rgba(148,163,184,0.12);
+            background: transparent;
+            color: #e2e8f0;
+            padding: 10px 12px;
+            text-align: left;
+            cursor: pointer;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+        }
+        .record-row:hover, .record-row.active { background: rgba(0,229,255,0.1); color: var(--cyan); }
+        .json-editor {
+            min-height: 360px;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            white-space: pre;
+        }
+        .inline-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
+        .search-results {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: rgba(2,6,23,0.55);
+            max-height: 360px;
+            overflow: auto;
+            padding: 10px;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.65;
+        }
+        .muted { color: #94a3b8; }
+        @media (max-width: 1050px) {
+            .app-shell { grid-template-columns: 1fr; }
+            .sidebar { position: relative; height: auto; }
+            .field-grid, .field-grid.two, .field-grid.three, .stats, .module-grid, .toggle-grid, .split { grid-template-columns: 1fr; }
+            .topbar { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <video class="video-bg" src="210743.mp4" autoplay muted loop playsinline></video>
+    <div class="grid-bg"></div>
+
+    <section id="loginGate" class="login-gate">
+        <div class="login-panel">
+            <div class="terminal-strip"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+            <h1>Developer <span>Options</span></h1>
+            <p>Advanced owner control for app settings, feature switches, records, storage paths, backup, restore, and secure developer credential management.</p>
+            <div class="field-grid two">
+                <div>
+                    <label>Email ID</label>
+                    <input id="devEmail" type="email" placeholder="developer email">
+                </div>
+                <div>
+                    <label>Password</label>
+                    <input id="devPassword" type="password" placeholder="developer password" onkeydown="if(event.key === 'Enter') authenticateDeveloper()">
+                </div>
+            </div>
+            <div class="login-actions">
+                <button class="btn btn-cyan" onclick="authenticateDeveloper()"><i class="material-icons-round">terminal</i>Unlock Control Matrix</button>
+                <a class="btn btn-dark" href="home.html"><i class="material-icons-round">arrow_back</i>Back To Dashboard</a>
+            </div>
+            <div id="loginError" class="error-line"></div>
+        </div>
+    </section>
+
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon"><i class="material-icons-round">memory</i></div>
+                <div>
+                    <h2>Developer Options</h2>
+                    <p id="devSessionLabel">Locked</p>
+                </div>
+            </div>
+            <button class="nav-btn active" data-panel="overview"><i class="material-icons-round">dashboard_customize</i>Control Overview</button>
+            <button class="nav-btn" data-panel="business"><i class="material-icons-round">receipt_long</i>Business & Invoice</button>
+            <button class="nav-btn" data-panel="features"><i class="material-icons-round">toggle_on</i>Feature Matrix</button>
+            <button class="nav-btn" data-panel="data"><i class="material-icons-round">storage</i>A-Z Data Editor</button>
+            <button class="nav-btn" data-panel="search"><i class="material-icons-round">manage_search</i>Global Search</button>
+            <button class="nav-btn" data-panel="backup"><i class="material-icons-round">cloud_sync</i>Backup & Restore</button>
+            <button class="nav-btn" data-panel="credentials"><i class="material-icons-round">vpn_key</i>Developer Credentials</button>
+            <a class="nav-btn" href="home.html" style="text-decoration:none;"><i class="material-icons-round">home</i>Dashboard</a>
+            <button class="nav-btn" onclick="lockDeveloper()" style="color:var(--red);"><i class="material-icons-round">lock</i>Lock Developer</button>
+        </aside>
+
+        <main class="main">
+            <div class="topbar">
+                <div>
+                    <h1>A-to-Z Control Matrix</h1>
+                    <p>Change app settings, feature states, saved invoices, inventory records, customers, suppliers, users, vault entries, and raw Firebase storage paths.</p>
+                </div>
+                <div class="top-actions">
+                    <button class="btn btn-green" onclick="saveAllSettings()"><i class="material-icons-round">save</i>Save Settings</button>
+                    <button class="btn btn-dark" onclick="loadAll()"><i class="material-icons-round">refresh</i>Reload</button>
+                </div>
+            </div>
+
+            <section id="overview" class="panel active">
+                <h3><i class="material-icons-round">radar</i>Control Overview</h3>
+                <div class="stats">
+                    <div class="stat"><span>Sales Records</span><strong id="statSales">0</strong></div>
+                    <div class="stat"><span>Inventory Parts</span><strong id="statInventory">0</strong></div>
+                    <div class="stat"><span>Customers</span><strong id="statCustomers">0</strong></div>
+                    <div class="stat"><span>Storage Paths</span><strong id="statPaths">0</strong></div>
+                </div>
+                <div class="module-grid">
+                    <div class="module-tile"><strong>Invoice Data</strong><span>Edit saved sales from A-Z Data Editor path `sales`: invoice number, customer, amount, received, due, items, GST, status.</span></div>
+                    <div class="module-tile"><strong>Inventory Data</strong><span>Edit `inventory`: part name, part number, model, rack, price, GST amount, total, quantity, timestamps.</span></div>
+                    <div class="module-tile"><strong>Dashboard Data</strong><span>Dashboard reads `sales`, `inventory`, `payments`, `stock_ledger`, and settings. Change source records here.</span></div>
+                    <div class="module-tile"><strong>Parts Finder</strong><span>Parts Finder reads `inventory`. Any part number/name/rack/model change reflects there.</span></div>
+                    <div class="module-tile"><strong>Key Customers</strong><span>Edit `key_customers`: customer name, phone, vehicle, address, and saved timestamps.</span></div>
+                    <div class="module-tile"><strong>Pro Tools</strong><span>Edit `suppliers`, `purchases`, `payments`, `purchase_orders`, `returns`, `stock_ledger`, `users`, and `audit_logs`.</span></div>
+                </div>
+            </section>
+
+            <section id="business" class="panel">
+                <h3><i class="material-icons-round">tune</i>Business, Invoice & Amount Rules</h3>
+                <div class="field-grid">
+                    <div><label>Business Name</label><input id="businessName"></div>
+                    <div><label>GSTIN</label><input id="businessGstin"></div>
+                    <div><label>Phone</label><input id="businessPhone"></div>
+                    <div><label>UPI ID</label><input id="businessUpi"></div>
+                    <div><label>Bank Name</label><input id="businessBank"></div>
+                    <div><label>Branch</label><input id="businessBranch"></div>
+                    <div><label>Account No.</label><input id="businessAccount"></div>
+                    <div><label>IFSC</label><input id="businessIfsc"></div>
+                </div>
+                <div class="field-grid two" style="margin-top:12px;">
+                    <div><label>Business Address</label><textarea id="businessAddress"></textarea></div>
+                    <div><label>Invoice Footer</label><textarea id="businessFooter"></textarea></div>
+                </div>
+                <div class="field-grid" style="margin-top:12px;">
+                    <div><label>GST Percent</label><input id="invoiceGstPercent" type="number" min="0" step="0.01"></div>
+                    <div><label>Invoice Prefix</label><input id="invoicePrefix"></div>
+                    <div><label>Default Payment Mode</label><input id="defaultPaymentMode"></div>
+                    <div><label>Low Stock Alert Qty</label><input id="lowStockThreshold" type="number" min="0" step="1"></div>
+                    <div><label>Purchase Cover Days</label><input id="purchaseCoverDays" type="number" min="1" step="1"></div>
+                    <div><label>Primary Color</label><input id="themePrimary" type="color"></div>
+                    <div><label>Accent Color</label><input id="themeAccent" type="color"></div>
+                    <div><label>Payment Modes (comma)</label><input id="paymentModes"></div>
+                </div>
+                <div class="inline-actions">
+                    <button class="btn btn-green" onclick="saveAllSettings()"><i class="material-icons-round">save</i>Save Settings</button>
+                    <button class="btn btn-gold" onclick="downloadSettings()"><i class="material-icons-round">download</i>Download Settings</button>
+                </div>
+            </section>
+
+            <section id="features" class="panel">
+                <h3><i class="material-icons-round">toggle_on</i>Feature Matrix</h3>
+                <div class="notice">Owner login can still recover access. Staff users will not see or use features that are turned off here.</div>
+                <div id="featureToggleGrid" class="toggle-grid"></div>
+                <div class="inline-actions">
+                    <button class="btn btn-green" onclick="saveAllSettings()">Save Feature Matrix</button>
+                    <button class="btn btn-dark" onclick="setAllFeatures(true)">Turn All On</button>
+                    <button class="btn btn-red" onclick="setAllFeatures(false)">Turn All Off</button>
+                </div>
+            </section>
+
+            <section id="data" class="panel">
+                <h3><i class="material-icons-round">storage</i>A-Z Data Editor</h3>
+                <div class="notice">This editor can change any selected database path. Edit JSON carefully; invalid JSON will not save.</div>
+                <div class="field-grid three">
+                    <div><label>Storage Path</label><select id="dataPath" onchange="loadPathList()"></select></div>
+                    <div><label>Record Key / Child Path</label><input id="recordKey" placeholder="blank = whole path"></div>
+                    <div><label>Custom Raw Path</label><input id="customPath" placeholder="optional custom/path"></div>
+                </div>
+                <div class="inline-actions">
+                    <button class="btn btn-cyan" onclick="loadSelectedRecord()">Load Selected Record</button>
+                    <button class="btn btn-green" onclick="saveSelectedRecord()">Save JSON</button>
+                    <button class="btn btn-gold" onclick="pushNewRecord()">Push As New Child</button>
+                    <button class="btn btn-red" onclick="deleteSelectedRecord()">Delete Selected</button>
+                </div>
+                <div class="split" style="margin-top:14px;">
+                    <div>
+                        <div id="recordList" class="record-list"></div>
+                    </div>
+                    <div>
+                        <label>JSON Editor</label>
+                        <textarea id="recordJson" class="json-editor" spellcheck="false"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <section id="search" class="panel">
+                <h3><i class="material-icons-round">travel_explore</i>Global Search</h3>
+                <div class="field-grid three">
+                    <div><label>Search Text</label><input id="globalSearchText" placeholder="invoice, part number, customer, phone..." onkeydown="if(event.key === 'Enter') globalSearch()"></div>
+                    <div><label>Limit Per Path</label><input id="globalSearchLimit" type="number" value="40"></div>
+                    <div style="align-self:end;"><button class="btn btn-cyan" onclick="globalSearch()">Search All Storage</button></div>
+                </div>
+                <div id="searchResults" class="search-results" style="margin-top:12px;">No search yet.</div>
+            </section>
+
+            <section id="backup" class="panel">
+                <h3><i class="material-icons-round">cloud_sync</i>Backup & Restore</h3>
+                <div class="notice">Download backup before restore or major raw edits. Restore can overwrite matching cloud paths.</div>
+                <div class="inline-actions">
+                    <button class="btn btn-green" onclick="exportFullBackup()">Download Full Backup JSON</button>
+                    <input type="file" id="restoreFile" accept="application/json" style="max-width:320px;">
+                    <button class="btn btn-red" onclick="restoreFullBackup()">Restore Selected Backup</button>
+                </div>
+            </section>
+
+            <section id="credentials" class="panel">
+                <h3><i class="material-icons-round">vpn_key</i>Developer Credential Check</h3>
+                <div class="notice">This is the credential used on the Developer Options login screen. The same values can also be checked and changed from the hidden Admin Terminal section.</div>
+                <div class="field-grid two">
+                    <div><label>Developer Email ID</label><input id="credentialEmail" type="email"></div>
+                    <div><label>Developer Password</label><input id="credentialPassword" type="text"></div>
+                </div>
+                <div class="inline-actions">
+                    <button class="btn btn-green" onclick="saveDeveloperCredential()">Save Developer Credential</button>
+                    <button class="btn btn-dark" onclick="fillCredentialFromSettings()">Reload Credential</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        firebase.initializeApp(AppCore.firebaseConfig);
+        const db = firebase.database();
+        AppCore.requireAuth(["owner", "manager", "billing", "store", "viewer"]);
+        AppCore.requireFeature(db, "developerOptions");
+
+        const UNLOCK_KEY = "paulAutoDeveloperUnlocked";
+        const FEATURE_SWITCHES = [
+            { key: "dashboard", label: "Dashboard", desc: "Home control room, revenue, dues, AI report." },
+            { key: "billing", label: "Billing", desc: "Invoice creation, PDF, WhatsApp, stock deduction." },
+            { key: "inventory", label: "Inventory", desc: "Part entry, smart import, stock, price, rack." },
+            { key: "partsFinder", label: "Parts Finder", desc: "Part search by model, name, number." },
+            { key: "keyCustomer", label: "Key Customer", desc: "VIP customer database and contact actions." },
+            { key: "proTools", label: "Pro Tools", desc: "Payments, purchase, stock ledger, reports." },
+            { key: "developerOptions", label: "Developer Options", desc: "This advanced control page." },
+            { key: "userManual", label: "User Manual", desc: "Detailed guide and PDF manual." },
+            { key: "tataTools", label: "TATA Tools Links", desc: "iPromis and CRM DMS links on Dashboard." },
+            { key: "smartImport", label: "AI Smart Import", desc: "Inventory file review/import." },
+            { key: "backupRestore", label: "Backup & Restore", desc: "Full JSON export and restore." },
+            { key: "auditLog", label: "Audit Log", desc: "Sensitive action history." },
+            { key: "usersRoles", label: "Users & Roles", desc: "Staff login and permission control." }
+        ];
+
+        let settings = AppCore.normalizeSettings({});
+        let currentPathData = null;
+        let selectedFullPath = "";
+
+        function safeJson(value) {
+            return JSON.stringify(value ?? null, null, 2);
+        }
+
+        function normalizeEmail(value) {
+            return String(value || "").trim().toLowerCase();
+        }
+
+        function getEffectivePath() {
+            const custom = document.getElementById("customPath").value.trim().replace(/^\/+|\/+$/g, "");
+            const base = custom || document.getElementById("dataPath").value;
+            const key = document.getElementById("recordKey").value.trim().replace(/^\/+|\/+$/g, "");
+            return key ? `${base}/${key}` : base;
+        }
+
+        function showLoginError(message) {
+            document.getElementById("loginError").innerText = message || "";
+        }
+
+        function isUnlocked() {
+            try {
+                const saved = JSON.parse(sessionStorage.getItem(UNLOCK_KEY) || "{}");
+                return saved && saved.email && Date.now() - saved.at < 8 * 60 * 60 * 1000;
+            } catch (error) {
+                return false;
+            }
+        }
+
+        async function authenticateDeveloper() {
+            settings = await AppCore.readSettings(db);
+            const email = normalizeEmail(document.getElementById("devEmail").value);
+            const pass = document.getElementById("devPassword").value;
+            const expected = settings.developerAuth || AppCore.DEFAULT_SETTINGS.developerAuth;
+            if (email === normalizeEmail(expected.email) && pass === expected.password) {
+                sessionStorage.setItem(UNLOCK_KEY, JSON.stringify({ email, at: Date.now() }));
+                await AppCore.audit("DEVELOPER_OPTIONS_UNLOCKED", { email });
+                unlockDeveloper();
+                return;
+            }
+            showLoginError("Access denied. Email ID or password is incorrect.");
+            await AppCore.audit("DEVELOPER_OPTIONS_LOGIN_FAILED", { email });
+        }
+
+        function unlockDeveloper() {
+            document.getElementById("loginGate").style.display = "none";
+            const saved = JSON.parse(sessionStorage.getItem(UNLOCK_KEY) || "{}");
+            document.getElementById("devSessionLabel").innerText = saved.email ? `Unlocked: ${saved.email}` : "Unlocked";
+            loadAll();
+        }
+
+        function lockDeveloper() {
+            sessionStorage.removeItem(UNLOCK_KEY);
+            document.getElementById("loginGate").style.display = "grid";
+            document.getElementById("devPassword").value = "";
+            showLoginError("");
+        }
+
+        document.querySelectorAll(".nav-btn[data-panel]").forEach((button) => {
+            button.addEventListener("click", () => {
+                document.querySelectorAll(".nav-btn[data-panel]").forEach((btn) => btn.classList.remove("active"));
+                document.querySelectorAll(".panel").forEach((panel) => panel.classList.remove("active"));
+                button.classList.add("active");
+                document.getElementById(button.dataset.panel).classList.add("active");
+            });
+        });
+
+        function renderPathSelect() {
+            const select = document.getElementById("dataPath");
+            select.innerHTML = AppCore.DATA_PATHS.map((path) => `<option value="${path}">${path}</option>`).join("");
+            document.getElementById("statPaths").innerText = AppCore.DATA_PATHS.length;
+        }
+
+        function renderSettingsForm() {
+            const business = settings.business || {};
+            const invoice = settings.invoice || {};
+            const stock = settings.stock || {};
+            const theme = settings.theme || {};
+            document.getElementById("businessName").value = business.name || "";
+            document.getElementById("businessGstin").value = business.gstin || "";
+            document.getElementById("businessPhone").value = business.phone || "";
+            document.getElementById("businessUpi").value = business.upi || "";
+            document.getElementById("businessBank").value = business.bankName || "";
+            document.getElementById("businessBranch").value = business.bankBranch || "";
+            document.getElementById("businessAccount").value = business.accountNo || "";
+            document.getElementById("businessIfsc").value = business.ifsc || "";
+            document.getElementById("businessAddress").value = business.address || "";
+            document.getElementById("businessFooter").value = business.invoiceFooter || "";
+            document.getElementById("invoiceGstPercent").value = invoice.gstPercent ?? 18;
+            document.getElementById("invoicePrefix").value = invoice.invoicePrefix || "PA";
+            document.getElementById("defaultPaymentMode").value = invoice.defaultPaymentMode || "Cash";
+            document.getElementById("paymentModes").value = (invoice.paymentModes || []).join(", ");
+            document.getElementById("lowStockThreshold").value = stock.lowStockThreshold ?? AppCore.LOW_STOCK_THRESHOLD;
+            document.getElementById("purchaseCoverDays").value = stock.purchaseCoverDays ?? 21;
+            document.getElementById("themePrimary").value = theme.primaryColor || "#00d2ff";
+            document.getElementById("themeAccent").value = theme.accentColor || "#f26522";
+            fillCredentialFromSettings();
+            renderFeatureToggles();
+        }
+
+        function renderFeatureToggles() {
+            const features = settings.features || {};
+            document.getElementById("featureToggleGrid").innerHTML = FEATURE_SWITCHES.map((feature) => {
+                const checked = features[feature.key] !== false ? "checked" : "";
+                return `
+                    <label class="feature-toggle">
+                        <span>
+                            <strong>${AppCore.escapeHtml(feature.label)}</strong>
+                            <span>${AppCore.escapeHtml(feature.desc)}</span>
+                        </span>
+                        <span class="switch">
+                            <input type="checkbox" class="feature-switch" data-feature="${feature.key}" ${checked}>
+                            <span class="switch-slider"></span>
+                        </span>
+                    </label>`;
+            }).join("");
+        }
+
+        function collectSettingsFromForm() {
+            const paymentModes = document.getElementById("paymentModes").value
+                .split(",")
+                .map((mode) => mode.trim())
+                .filter(Boolean);
+            const payload = AppCore.normalizeSettings(settings);
+            payload.business.name = document.getElementById("businessName").value.trim();
+            payload.business.gstin = document.getElementById("businessGstin").value.trim();
+            payload.business.phone = document.getElementById("businessPhone").value.trim();
+            payload.business.upi = document.getElementById("businessUpi").value.trim();
+            payload.business.bankName = document.getElementById("businessBank").value.trim();
+            payload.business.bankBranch = document.getElementById("businessBranch").value.trim();
+            payload.business.accountNo = document.getElementById("businessAccount").value.trim();
+            payload.business.ifsc = document.getElementById("businessIfsc").value.trim();
+            payload.business.address = document.getElementById("businessAddress").value.trim();
+            payload.business.invoiceFooter = document.getElementById("businessFooter").value.trim();
+            payload.invoice.gstPercent = AppCore.toNumber(document.getElementById("invoiceGstPercent").value);
+            payload.invoice.invoicePrefix = document.getElementById("invoicePrefix").value.trim() || "PA";
+            payload.invoice.defaultPaymentMode = document.getElementById("defaultPaymentMode").value.trim() || "Cash";
+            payload.invoice.paymentModes = paymentModes.length ? paymentModes : ["Cash", "UPI", "Bank Transfer", "Card", "Credit"];
+            payload.stock.lowStockThreshold = Math.max(AppCore.toNumber(document.getElementById("lowStockThreshold").value), 0);
+            payload.stock.purchaseCoverDays = Math.max(AppCore.toNumber(document.getElementById("purchaseCoverDays").value), 1);
+            payload.theme.primaryColor = document.getElementById("themePrimary").value || "#00d2ff";
+            payload.theme.accentColor = document.getElementById("themeAccent").value || "#f26522";
+            payload.features = payload.features || {};
+            document.querySelectorAll(".feature-switch").forEach((toggle) => {
+                payload.features[toggle.dataset.feature] = toggle.checked;
+            });
+            payload.developerAuth = payload.developerAuth || AppCore.DEFAULT_SETTINGS.developerAuth;
+            payload.updatedAt = Date.now();
+            payload.updatedBy = (AppCore.getSession() || {}).username || "developer";
+            return payload;
+        }
+
+        async function saveAllSettings() {
+            settings = collectSettingsFromForm();
+            await AppCore.write("settings", "set", settings, { action: "developer_settings_save" });
+            await AppCore.audit("DEVELOPER_SETTINGS_SAVED", { features: settings.features, gstPercent: settings.invoice.gstPercent });
+            alert("Developer settings saved.");
+            renderSettingsForm();
+        }
+
+        function setAllFeatures(value) {
+            document.querySelectorAll(".feature-switch").forEach((toggle) => toggle.checked = value);
+        }
+
+        function fillCredentialFromSettings() {
+            const auth = settings.developerAuth || AppCore.DEFAULT_SETTINGS.developerAuth;
+            document.getElementById("credentialEmail").value = auth.email || "";
+            document.getElementById("credentialPassword").value = auth.password || "";
+        }
+
+        async function saveDeveloperCredential() {
+            settings = collectSettingsFromForm();
+            settings.developerAuth = {
+                email: document.getElementById("credentialEmail").value.trim(),
+                password: document.getElementById("credentialPassword").value,
+                updatedAt: Date.now(),
+                updatedBy: (AppCore.getSession() || {}).username || "developer"
+            };
+            await AppCore.write("settings", "set", settings, { action: "developer_credential_save" });
+            await AppCore.audit("DEVELOPER_CREDENTIAL_UPDATED", { email: settings.developerAuth.email });
+            alert("Developer credential updated.");
+        }
+
+        async function loadStats() {
+            const [sales, inventory, customers] = await Promise.all([
+                db.ref("sales").once("value"),
+                db.ref("inventory").once("value"),
+                db.ref("key_customers").once("value")
+            ]);
+            document.getElementById("statSales").innerText = sales.exists() ? Object.keys(sales.val() || {}).length : 0;
+            document.getElementById("statInventory").innerText = inventory.exists() ? Object.keys(inventory.val() || {}).length : 0;
+            document.getElementById("statCustomers").innerText = customers.exists() ? Object.keys(customers.val() || {}).length : 0;
+        }
+
+        async function loadPathList() {
+            const path = document.getElementById("customPath").value.trim() || document.getElementById("dataPath").value;
+            const snap = await db.ref(path).once("value");
+            currentPathData = snap.val();
+            document.getElementById("recordKey").value = "";
+            document.getElementById("recordJson").value = safeJson(currentPathData);
+            selectedFullPath = path;
+            const list = document.getElementById("recordList");
+            list.innerHTML = "";
+            if (!currentPathData || typeof currentPathData !== "object") {
+                list.innerHTML = `<button class="record-row active">[whole path] ${AppCore.escapeHtml(path)}</button>`;
+                return;
+            }
+            const keys = Object.keys(currentPathData).slice(0, 300);
+            if (!keys.length) {
+                list.innerHTML = `<button class="record-row">No child records</button>`;
+                return;
+            }
+            keys.forEach((key) => {
+                const preview = JSON.stringify(currentPathData[key]).slice(0, 120);
+                list.innerHTML += `<button class="record-row" onclick="selectRecord('${AppCore.escapeHtml(key)}')">${AppCore.escapeHtml(key)} :: ${AppCore.escapeHtml(preview)}</button>`;
+            });
+        }
+
+        function selectRecord(key) {
+            document.getElementById("recordKey").value = key;
+            const path = document.getElementById("customPath").value.trim() || document.getElementById("dataPath").value;
+            selectedFullPath = `${path}/${key}`;
+            document.getElementById("recordJson").value = safeJson(currentPathData ? currentPathData[key] : null);
+            document.querySelectorAll(".record-row").forEach((row) => row.classList.toggle("active", row.textContent.startsWith(key)));
+        }
+
+        async function loadSelectedRecord() {
+            selectedFullPath = getEffectivePath();
+            const snap = await db.ref(selectedFullPath).once("value");
+            document.getElementById("recordJson").value = safeJson(snap.val());
+        }
+
+        async function saveSelectedRecord() {
+            selectedFullPath = getEffectivePath();
+            let value;
+            try {
+                value = JSON.parse(document.getElementById("recordJson").value);
+            } catch (error) {
+                alert("Invalid JSON. Fix it before saving.");
+                return;
+            }
+            await AppCore.write(selectedFullPath, "set", value, { action: "developer_record_save", path: selectedFullPath });
+            await AppCore.audit("DEVELOPER_RECORD_SAVED", { path: selectedFullPath });
+            alert(`Saved: ${selectedFullPath}`);
+            await loadPathList();
+        }
+
+        async function pushNewRecord() {
+            const base = document.getElementById("customPath").value.trim() || document.getElementById("dataPath").value;
+            let value;
+            try {
+                value = JSON.parse(document.getElementById("recordJson").value);
+            } catch (error) {
+                alert("Invalid JSON. Fix it before pushing.");
+                return;
+            }
+            const result = await AppCore.pushCloud(base, value, { action: "developer_record_push", path: base });
+            await AppCore.audit("DEVELOPER_RECORD_PUSHED", { path: base, key: result.key });
+            alert(`New child created: ${base}/${result.key}`);
+            await loadPathList();
+        }
+
+        async function deleteSelectedRecord() {
+            selectedFullPath = getEffectivePath();
+            if (!selectedFullPath || !confirm(`Delete ${selectedFullPath}?`)) return;
+            await AppCore.write(selectedFullPath, "remove", null, { action: "developer_record_delete", path: selectedFullPath });
+            await AppCore.audit("DEVELOPER_RECORD_DELETED", { path: selectedFullPath });
+            alert(`Deleted: ${selectedFullPath}`);
+            await loadPathList();
+        }
+
+        async function globalSearch() {
+            const term = document.getElementById("globalSearchText").value.trim().toLowerCase();
+            const limit = Math.max(AppCore.toNumber(document.getElementById("globalSearchLimit").value || 40), 1);
+            const box = document.getElementById("searchResults");
+            if (!term) {
+                box.innerText = "Enter search text first.";
+                return;
+            }
+            box.innerText = "Searching...";
+            const matches = [];
+            for (const path of AppCore.DATA_PATHS) {
+                const snap = await db.ref(path).limitToLast(limit).once("value");
+                const data = snap.val();
+                Object.keys(data || {}).forEach((key) => {
+                    const text = JSON.stringify(data[key] || {}).toLowerCase();
+                    if (key.toLowerCase().includes(term) || text.includes(term)) {
+                        matches.push(`${path}/${key} :: ${JSON.stringify(data[key]).slice(0, 240)}`);
+                    }
+                });
+            }
+            box.innerHTML = matches.length
+                ? matches.map((line) => `<div>${AppCore.escapeHtml(line)}</div>`).join("")
+                : "No matching record found.";
+            await AppCore.audit("DEVELOPER_GLOBAL_SEARCH", { term, matches: matches.length });
+        }
+
+        async function exportFullBackup() {
+            const backup = await AppCore.createBackup(db);
+            AppCore.downloadJson(`paul-automobile-developer-backup-${Date.now()}.json`, backup);
+        }
+
+        function readRestoreFile() {
+            return new Promise((resolve, reject) => {
+                const file = document.getElementById("restoreFile").files[0];
+                if (!file) return reject(new Error("Select a backup JSON file first."));
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try { resolve(JSON.parse(reader.result)); }
+                    catch (error) { reject(error); }
+                };
+                reader.onerror = reject;
+                reader.readAsText(file);
+            });
+        }
+
+        async function restoreFullBackup() {
+            if (!confirm("Restore will overwrite matching cloud data paths. Continue?")) return;
+            try {
+                const backup = await readRestoreFile();
+                await AppCore.restoreBackup(db, backup);
+                await AppCore.audit("DEVELOPER_BACKUP_RESTORED", {});
+                alert("Backup restored.");
+                await loadAll();
+            } catch (error) {
+                alert(error.message || "Restore failed.");
+            }
+        }
+
+        function downloadSettings() {
+            AppCore.downloadJson(`paul-automobile-settings-${Date.now()}.json`, collectSettingsFromForm());
+        }
+
+        async function loadAll() {
+            settings = await AppCore.readSettings(db);
+            renderSettingsForm();
+            renderPathSelect();
+            await loadStats();
+            await loadPathList();
+        }
+
+        if (isUnlocked()) {
+            unlockDeveloper();
+        } else {
+            AppCore.readSettings(db).then((loaded) => {
+                settings = loaded;
+                document.getElementById("devEmail").value = "";
+            });
+        }
+    </script>
+</body>
+</html>

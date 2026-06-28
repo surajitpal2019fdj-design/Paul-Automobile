@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paul Automobile | Parts Finder</title>
+    <meta name="theme-color" content="#0b101e">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="entry-animations.css">
+    <link rel="stylesheet" href="premium-crm.css?v=20260618b">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <script src="pwa.js" defer></script>
+    <script src="entry-animations.js" defer></script>
+    <script src="premium-crm.js?v=20260618b" defer></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="app-core.js"></script>
+
+    <style>
+        :root { 
+            --primary: #00d2ff; --accent: #f26522; --red: #ff416c; --green: #38ef7d;
+            --glass: rgba(255, 255, 255, 0.05); --border: rgba(255, 255, 255, 0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Poppins', sans-serif; background-color: #0b101e;
+            background-image: radial-gradient(circle at 50% 0%, rgba(0, 210, 255, 0.15) 0%, transparent 60%);
+            display: flex; color: #f1f5f9; min-height: 100vh;
+        }
+
+        /* Sidebar Styling */
+        .sidebar { 
+            width: 260px; background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(20px); 
+            height: 100vh; position: fixed; padding: 30px 20px; border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; z-index: 100;
+        }
+        .sidebar h2 { font-size: 20px; font-weight: 800; margin-bottom: 30px; color: var(--primary); text-align: center; }
+        .nav-link { display: flex; align-items: center; padding: 12px 15px; color: #cbd5e1; text-decoration: none; border-radius: 12px; margin-bottom: 8px; transition: 0.3s; font-size: 14px; cursor: pointer; }
+        .nav-link:hover, .nav-link.active { background: rgba(0, 210, 255, 0.1); color: var(--primary); border: 1px solid rgba(0, 210, 255, 0.2); }
+        .nav-link i { margin-right: 12px; font-size: 20px; }
+
+        /* Main Content */
+        .main-content { margin-left: 260px; width: calc(100% - 260px); padding: 40px; }
+        
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 2px solid var(--primary); padding-bottom: 20px; }
+        .header-top h1 { font-size: 24px; font-weight: 700; color: #fff; }
+
+        /* Search Section */
+        .search-panel { background: var(--glass); border: 1px solid var(--border); padding: 25px; border-radius: 15px; margin-bottom: 30px; display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        .input-group label { display: block; font-size: 12px; color: #94a3b8; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; }
+        .search-input { width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,0.5); color: #fff; font-size: 14px; outline: none; transition: 0.3s; }
+        .search-input:focus { border-color: var(--primary); }
+
+        /* Parts Grid */
+        .parts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .part-card { background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); border-left: 5px solid var(--primary); border-radius: 15px; padding: 20px; position: relative; transition: 0.3s; }
+        .part-card:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+        .part-card h3 { font-size: 16px; color: #fff; margin-bottom: 10px; padding-right: 40px; }
+        .part-no { color: var(--accent); font-family: monospace; font-size: 14px; font-weight: bold; background: rgba(0,0,0,0.5); padding: 2px 6px; border-radius: 4px;}
+        
+        .info-row { display: flex; justify-content: space-between; margin-top: 12px; font-size: 13px; color: #cbd5e1; }
+        .info-row span b { color: #fff; }
+        
+        .price-tag { display: block; margin-top: 15px; font-size: 18px; font-weight: 800; color: var(--green); }
+        .stock-badge { position: absolute; top: 15px; right: 15px; background: var(--primary); color: #000; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
+        .stock-low { background: var(--red); color: #fff; }
+        
+        .rupee-sym { font-family: Arial, sans-serif; font-weight: normal; margin-right: 2px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>PAUL AUTOMOBILE</h2>
+        <a href="home.html" class="nav-link"><i class="material-icons-round">analytics</i> <span>Dashboard</span></a>
+        <a href="billing.html" class="nav-link"><i class="material-icons-round">add_shopping_cart</i> <span>New Invoice</span></a>
+        <a href="new_index.html" class="nav-link"><i class="material-icons-round">inventory</i> <span>Inventory</span></a>
+        
+        <a href="parts_finder.html" class="nav-link active"><i class="material-icons-round">manage_search</i> <span>Parts Finder</span></a>
+        <a href="pro_tools.html" class="nav-link"><i class="material-icons-round">admin_panel_settings</i> <span>Pro Tools</span></a>
+        
+        <div style="border-top: 1px solid var(--border); margin: 15px 0; padding-top: 15px;">
+            <p style="font-size: 10px; color: #64748b; margin-left: 15px; margin-bottom: 10px;">TATA TOOLS</p>
+            <a href="#" class="nav-link"><i class="material-icons-round">auto_stories</i> <span>iPromis (Via Dash)</span></a>
+        </div>
+
+        <a onclick="AppCore.logout()" class="nav-link" style="margin-top: auto; color: var(--red)"><i class="material-icons-round">logout</i> <span>Logout</span></a>
+    </div>
+
+    <div class="main-content">
+        <div class="header-top">
+            <h1><i class="material-icons-round" style="vertical-align: middle; font-size: 28px; color: var(--primary);">manage_search</i> SMART PARTS LOCATOR</h1>
+        </div>
+
+        <div class="search-panel">
+            <div class="input-group">
+                <label>Filter by Vehicle Model</label>
+                <select id="modelSelect" class="search-input" onchange="findParts()">
+                    <option value="">-- All Models --</option>
+                    <option value="4825">Tata 4825 (Signa/Prima)</option>
+                    <option value="4830">Tata 4830</option>
+                    <option value="4225">Tata 4225</option>
+                    <option value="5530">Tata 5530</option>
+                    <option value="2818">Tata 2818</option>
+                    <option value="1918">Tata 1918</option>
+                    <option value="1919">Tata 1919</option>
+                    <option value="ACE">Tata Ace / Intra</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Quick Search</label>
+                <input type="text" id="partSearch" class="search-input" placeholder="Enter Part Name or Part Number..." onkeyup="findParts()">
+            </div>
+        </div>
+
+        <div id="results" class="parts-grid">
+            <p style="text-align: center; grid-column: 1/-1; color: var(--primary);">Loading Inventory Database...</p>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBSOKAzfzDGe9eEXqSPhtStRLQNIIii-KY",
+            authDomain: "paulautomobile-f5cb5.firebaseapp.com",
+            databaseURL: "https://paulautomobile-f5cb5-default-rtdb.firebaseio.com",
+            projectId: "paulautomobile-f5cb5",
+            storageBucket: "paulautomobile-f5cb5.firebasestorage.app",
+            messagingSenderId: "66772205496",
+            appId: "1:66772205496:web:d5f94be95583be9e49594d"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        AppCore.requireAuth(["owner", "manager", "billing", "store", "viewer"]);
+        AppCore.requireFeature(db, "partsFinder");
+        AppCore.applySettingsToNav(db);
+        
+        let cloudInventory = [];
+        let lowStockThreshold = AppCore.LOW_STOCK_THRESHOLD;
+
+        AppCore.readSettings(db).then((settings) => {
+            lowStockThreshold = AppCore.toNumber(settings.stock.lowStockThreshold || AppCore.LOW_STOCK_THRESHOLD);
+            findParts();
+        });
+
+        // Fetch Inventory Real-time
+        db.ref('inventory').on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                cloudInventory = Object.values(data);
+                findParts(); // Show all parts on load
+            } else {
+                document.getElementById('results').innerHTML = `<p style="text-align: center; grid-column: 1/-1; color: var(--red);">No parts found in inventory.</p>`;
+            }
+        });
+
+        function findParts() {
+            const m = document.getElementById('modelSelect').value.toUpperCase();
+            const q = document.getElementById('partSearch').value.toUpperCase();
+            const res = document.getElementById('results');
+            res.innerHTML = "";
+
+            let filtered = cloudInventory.filter(p => {
+                const modelMatch = m === "" || (p.model && p.model.toUpperCase().includes(m));
+                const searchMatch = q === "" || 
+                                   (p.name && p.name.toUpperCase().includes(q)) || 
+                                   (p.partNo && p.partNo.toUpperCase().includes(q));
+                return modelMatch && searchMatch;
+            });
+
+            if(filtered.length === 0) { 
+                res.innerHTML = `<p style="text-align: center; grid-column: 1/-1; color: #94a3b8;">No parts matching your search criteria.</p>`; 
+                return; 
+            }
+
+            filtered.forEach(p => {
+                let qty = parseInt(p.qty) || 0;
+                let badgeClass = qty < lowStockThreshold ? "stock-badge stock-low" : "stock-badge";
+                let price = Number(p.price || p.total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+
+                res.innerHTML += `
+                    <div class="part-card">
+                        <div class="${badgeClass}">QTY: ${qty}</div>
+                        <h3>${AppCore.escapeHtml(p.name || 'Unknown Part')}</h3>
+                        <p style="margin-bottom: 10px;">Part No: <span class="part-no">${AppCore.escapeHtml(p.partNo || 'N/A')}</span></p>
+                        
+                        <div class="info-row">
+                            <span>Vehicle: <b>${AppCore.escapeHtml(p.model || 'Universal')}</b></span>
+                        </div>
+                        <div class="info-row">
+                            <span>Location/Rack: <b style="color:var(--primary);">${AppCore.escapeHtml(p.loc || 'Not Assigned')}</b></span>
+                        </div>
+                        
+                        <span class="price-tag"><span class="rupee-sym">&#8377;</span> ${price}</span>
+                    </div>`;
+            });
+        }
+    </script>
+</body>
+</html>

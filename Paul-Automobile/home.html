@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+        if (sessionStorage.getItem("isLoggedIn") !== "true") {
+            window.location.href = "index.html";
+        }
+    </script>
+
+    <meta name="description" content="Paul Automobile Pro Control Center. Designed, developed and managed by Surajit Pal.">
+    <meta name="keywords" content="surajitpal, surajit pal, paul automobile, surajit pal howrah, tata motors dms surajit, automobile service advisor surajit">
+    <meta name="author" content="Surajit Pal">
+    <meta name="robots" content="index, follow">
+    
+    <meta property="og:title" content="Paul Automobile | Surajit Pal">
+    <meta property="og:description" content="Pro Control Center managed by Surajit Pal">
+    <meta property="og:type" content="website">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paul Automobile | Pro Control Center</title>
+    <meta name="theme-color" content="#0b101e">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="entry-animations.css">
+    <link rel="stylesheet" href="premium-crm.css?v=20260618b">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <script src="pwa.js" defer></script>
+    <script src="entry-animations.js" defer></script>
+    <script src="premium-crm.js?v=20260618b" defer></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="app-core.js"></script>
+
+    <style>
+        :root { 
+            --primary: #00d2ff; --accent: #f26522; --red: #ff416c; --green: #38ef7d;
+            --glass: rgba(255, 255, 255, 0.05); --border: rgba(255, 255, 255, 0.12);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Poppins', sans-serif; background-color: #0b101e;
+            background-image: radial-gradient(circle at 50% 0%, rgba(0, 210, 255, 0.15) 0%, transparent 60%);
+            display: flex; color: #f1f5f9; min-height: 100vh;
+        }
+
+        .sidebar { 
+            width: 260px; background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(20px); 
+            height: 100vh; position: fixed; padding: 30px 20px; border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; z-index: 100; overflow-y: auto;
+        }
+        .sidebar h2 { font-size: 20px; font-weight: 800; margin-bottom: 30px; color: var(--primary); text-align: center; }
+        .nav-link { display: flex; align-items: center; padding: 12px 15px; color: #cbd5e1; text-decoration: none; border-radius: 12px; margin-bottom: 8px; transition: 0.3s; font-size: 14px; cursor: pointer; }
+        .nav-link:hover, .nav-link.active { background: rgba(0, 210, 255, 0.1); color: var(--primary); }
+        .nav-link i { margin-right: 12px; font-size: 20px; }
+
+        /* Dropdown Style */
+        .sub-menu { display: none; flex-direction: column; padding-left: 35px; margin-bottom: 8px; }
+        .sub-menu a { color: #94a3b8; text-decoration: none; font-size: 13px; padding: 8px 0; display: block; transition: 0.3s; }
+        .sub-menu a:hover { color: var(--primary); }
+        .nav-dropdown.active + .sub-menu { display: flex; }
+        .nav-dropdown i.arrow { margin-left: auto; font-size: 16px; transition: 0.3s; }
+        .nav-dropdown.active i.arrow { transform: rotate(90deg); }
+
+        .main-content { margin-left: 260px; width: calc(100% - 260px); padding: 30px; }
+        
+        .cred-banner { 
+            display: none; background: var(--primary); color: #000; padding: 15px; 
+            border-radius: 12px; font-weight: bold; margin-bottom: 25px; 
+            justify-content: space-between; align-items: center; box-shadow: 0 0 20px rgba(0,210,255,0.4);
+        }
+        .btn-launch { background: #000; color: #fff; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-size: 12px; font-weight: bold; border: none; cursor: pointer; transition: 0.3s; }
+        .btn-launch:hover { opacity: 0.8; }
+        .cred-inputs input { padding: 6px 10px; border-radius: 6px; border: 1px solid #ccc; outline: none; font-size: 13px; font-weight: 600; margin-right: 5px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 40px; }
+        .stat-card { background: rgba(15, 23, 42, 0.7); padding: 25px; border-radius: 20px; border: 1px solid var(--border); border-left: 6px solid var(--primary); transition: 0.3s; }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.4); }
+        .stat-card h4 { font-size: 11px; color: #94a3b8; text-transform: uppercase; margin-bottom: 8px; }
+        .stat-card p { font-size: 22px; font-weight: 700; color: #fff; }
+        
+        .rupee-sym { font-family: Arial, Helvetica, sans-serif; font-weight: normal; margin-right: 2px; }
+
+        .panel { background: rgba(15, 23, 42, 0.6); padding: 30px; border-radius: 24px; border: 1px solid var(--border); margin-bottom: 25px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 15px; color: var(--primary); font-size: 12px; border-bottom: 2px solid var(--border); text-transform: uppercase; }
+        td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; }
+
+        .btn-purge { background: rgba(255, 65, 108, 0.1); color: var(--red); border: 1px solid var(--red); padding: 8px 15px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: 700; margin-left: 10px;}
+        .alert-item { background: rgba(255, 65, 108, 0.08); padding: 15px; border-radius: 12px; margin-top: 10px; display: flex; justify-content: space-between; border: 1px solid rgba(255, 65, 108, 0.15); }
+
+        .search-box { background: rgba(0,0,0,0.5); border: 1px solid var(--border); color: white; padding: 10px 15px; border-radius: 8px; outline: none; width: 250px; font-size: 13px; }
+        .search-box:focus { border-color: var(--primary); }
+        .btn-view { background: var(--primary); color: #000; border: none; padding: 6px 12px; border-radius: 5px; font-size: 11px; font-weight: bold; cursor: pointer; }
+        .btn-ai { background: linear-gradient(135deg, var(--primary), var(--green)); color: #021014; border: none; padding: 8px 14px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; text-transform: uppercase; }
+        .btn-whatsapp { background: #25d366; color: #04170a; border: none; padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }
+        .ai-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .ai-card { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 16px; padding: 16px; min-height: 118px; }
+        .ai-card h4 { color: #94a3b8; font-size: 11px; text-transform: uppercase; margin-bottom: 8px; }
+        .ai-card p { color: #fff; font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+        .ai-card small { color: #cbd5e1; font-size: 12px; line-height: 1.5; display: block; }
+        .recommendation-list { margin-top: 16px; display: grid; gap: 10px; }
+        .recommendation-item { background: rgba(0, 210, 255, 0.08); border: 1px solid rgba(0, 210, 255, 0.15); border-radius: 12px; padding: 12px 14px; color: #dbeafe; font-size: 13px; line-height: 1.5; }
+        .risk-list { display: grid; gap: 10px; }
+        .risk-item { background: rgba(255, 193, 7, 0.08); border: 1px solid rgba(255, 193, 7, 0.2); border-radius: 12px; padding: 13px 15px; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+        .risk-item strong { color: #fff; display: block; margin-bottom: 3px; }
+        .risk-item span { color: #cbd5e1; font-size: 12px; }
+        .risk-pill { background: rgba(255, 193, 7, 0.18); color: #ffd166; border: 1px solid rgba(255, 193, 7, 0.28); border-radius: 999px; padding: 6px 10px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); }
+        .modal-content { background: #0b101e; margin: 5% auto; padding: 30px; border: 1px solid var(--primary); border-radius: 15px; width: 80%; max-width: 800px; color: #fff; max-height: 80vh; overflow-y: auto; box-shadow: 0 0 30px rgba(0, 210, 255, 0.2); }
+        .close-btn { float: right; font-size: 28px; cursor: pointer; color: var(--red); font-weight: bold; line-height: 1; }
+
+        @media (max-width: 1100px) {
+            .stats-grid, .ai-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 760px) {
+            body { display: block; }
+            .sidebar { position: relative; width: 100%; height: auto; }
+            .main-content { margin-left: 0; width: 100%; padding: 18px; }
+            .stats-grid, .ai-grid { grid-template-columns: 1fr; }
+            .panel { padding: 18px; border-radius: 16px; overflow-x: auto; }
+            .search-box { width: 100%; margin-bottom: 10px; }
+            .risk-item { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>PAUL AUTOMOBILE</h2>
+        <a onclick="location.reload()" class="nav-link active"><i class="material-icons-round">analytics</i> <span>Dashboard</span></a>
+        
+        <a class="nav-link nav-dropdown" onclick="toggleMenu(this)">
+            <i class="material-icons-round">receipt_long</i> <span>Create Invoice</span>
+            <i class="material-icons-round arrow">chevron_right</i>
+        </a>
+        <div class="sub-menu">
+            <a href="billing.html?type=parts">⚙️ Parts Invoice</a>
+            <a href="billing.html?type=labour">🛠️ Labour & Parts Invoice</a>
+        </div>
+
+        <a href="new_index.html" class="nav-link"><i class="material-icons-round">inventory</i> <span>Inventory</span></a>
+        <a href="parts_finder.html" class="nav-link"><i class="material-icons-round">manage_search</i> <span>Parts Finder</span></a>
+        <a href="key_customer.html" class="nav-link"><i class="material-icons-round">star</i> <span style="color: #ffc107;">Key Customer</span></a>
+        <a href="pro_tools.html" class="nav-link"><i class="material-icons-round">admin_panel_settings</i> <span>Pro Tools</span></a>
+        
+        <div style="border-top: 1px solid var(--border); margin: 15px 0; padding-top: 15px;">
+            <p style="font-size: 10px; color: #64748b; margin-left: 15px; margin-bottom: 10px;">TATA TOOLS</p>
+            <a data-feature="tataTools" onclick="openSecurePortal('ipromis', 'https://tgpecatsindia.tatamotors.com/iPromisPrd/cgi/ipr_index.cgi')" class="nav-link"><i class="material-icons-round">auto_stories</i> <span>iPromis</span></a>
+            <a data-feature="tataTools" onclick="openSecurePortal('crm', 'https://crmdms.inservices.tatamotors.com/siebel/app/workshop/enu?SWECmd=Start')" class="nav-link"><i class="material-icons-round">business_center</i> <span>CRM DMS</span></a>
+        </div>
+
+        <a href="user_manual.html" class="nav-link"><i class="material-icons-round">menu_book</i> <span>User Manual</span></a>
+
+        <a onclick="logoutSystem()" class="nav-link" style="margin-top: auto; color: var(--red)"><i class="material-icons-round">logout</i> <span>Logout</span></a>
+    </div>
+
+    <div class="main-content">
+        <div id="credBanner" class="cred-banner"></div>
+
+        <div id="dashboardView">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px;">
+                <h1 style="font-size: 24px;">DASHBOARD OVERVIEW</h1>
+                
+                <div style="text-align: right;">
+                    <div id="liveClock" style="font-size: 13px; color: var(--primary); font-weight: 600; margin-bottom: 8px;"></div>
+                            <a href="admin.html" style="
+                        display: inline-flex; align-items: center; gap: 6px;
+                        background: linear-gradient(135deg, #ff4b4b 0%, #ff0000 48%, #aa0000 52%, #e60000 100%); 
+                        color: #fff; 
+                        border-radius: 20px; 
+                        padding: 6px 20px;
+                        box-shadow: 0 5px 15px rgba(255, 0, 0, 0.6), inset 0 3px 6px rgba(255, 255, 255, 0.8), inset 0 -3px 6px rgba(0, 0, 0, 0.6); 
+                        border: 1px solid #ff8080; 
+                        text-decoration: none;
+                        font-size: 12px;
+                        font-weight: 900;
+                        letter-spacing: 1px;
+                        backdrop-filter: blur(4px);
+                    ">
+                        <i class="material-icons-round" style="font-size: 16px;">admin_panel_settings</i> ADMIN
+                    </a>
+                    <a href="user_manual.html" style="
+                        display: inline-flex; align-items: center; gap: 6px;
+                        background: rgba(0,210,255,0.12);
+                        color: var(--primary);
+                        border-radius: 20px;
+                        padding: 6px 16px;
+                        border: 1px solid rgba(0,210,255,0.35);
+                        text-decoration: none;
+                        font-size: 12px;
+                        font-weight: 900;
+                        letter-spacing: 1px;
+                        margin-left: 8px;
+                    ">
+                        <i class="material-icons-round" style="font-size: 16px;">menu_book</i> USER MANUAL
+                    </a>
+                    <a href="developer_options.html" data-feature="developerOptions" style="
+                        display: inline-flex; align-items: center; gap: 6px;
+                        background: rgba(56,239,125,0.12);
+                        color: var(--green);
+                        border-radius: 20px;
+                        padding: 6px 16px;
+                        border: 1px solid rgba(56,239,125,0.35);
+                        text-decoration: none;
+                        font-size: 12px;
+                        font-weight: 900;
+                        letter-spacing: 1px;
+                        margin-left: 8px;
+                    ">
+                        <i class="material-icons-round" style="font-size: 16px;">tune</i> DEVELOPER OPTIONS
+                    </a>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card"><h4>Today Yield</h4><p><span class="rupee-sym">&#8377;</span> <span id="dayRev">0.00</span></p></div>
+                <div class="stat-card" style="border-left-color: var(--accent);"><h4>Monthly Revenue</h4><p><span class="rupee-sym">&#8377;</span> <span id="monthRev">0.00</span></p></div>
+                <div class="stat-card" style="border-left-color: var(--green);"><h4>Yearly Growth</h4><p><span class="rupee-sym">&#8377;</span> <span id="yearRev">0.00</span></p></div>
+                <div class="stat-card" style="border-left-color: var(--red); cursor: pointer;" onclick="openDueModal()">
+                    <h4 style="color: var(--red);">Total Due (ক্লিক করে দেখুন)</h4>
+                    <p style="color:var(--red);"><span class="rupee-sym">&#8377;</span> <span id="totalDue">0.00</span></p>
+                </div>
+            </div>
+
+            <div class="panel" id="aiBusinessPanel">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 18px;">
+                    <h3><i class="material-icons-round">psychology</i> AI Business Report</h3>
+                    <button class="btn-ai" onclick="renderBusinessIntelligence()">Refresh</button>
+                </div>
+                <div id="aiReportGrid" class="ai-grid"></div>
+                <div id="aiRecommendations" class="recommendation-list"></div>
+            </div>
+
+            <div class="panel" id="stockPredictionPanel">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 18px;">
+                    <h3><i class="material-icons-round">online_prediction</i> Low Stock Prediction</h3>
+                    <span id="predictionSummary" class="risk-pill">Scanning</span>
+                </div>
+                <div id="stockPredictionList" class="risk-list"></div>
+            </div>
+
+            <div class="panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h3><i class="material-icons-round">history</i> Invoice Ledger & Search</h3>
+                    <div>
+                        <input type="text" id="invSearch" class="search-box" placeholder="Search Inv No, Customer or Vehicle..." onkeyup="searchInvoices()">
+                        <button class="btn-purge" onclick="clearAllSales()">PURGE LEDGER</button>
+                    </div>
+                </div>
+                <table>
+                    <thead><tr><th>Inv No</th><th>Client</th><th>Total Bill</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody id="historyBody"></tbody>
+                </table>
+            </div>
+
+            <div id="stockAlertPanel" class="panel" style="border-left: 6px solid var(--red); display:none;">
+                <h3 style="color:var(--red);"><i class="material-icons-round">report_problem</i> Critical Stock Warning (Below 3 PC)</h3>
+                <div id="alertList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="dueModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="document.getElementById('dueModal').style.display='none'">&times;</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:15px; margin-bottom:20px;">
+                <h2 style="color:var(--red); font-size: 20px;"><i class="material-icons-round" style="vertical-align: middle;">receipt_long</i> Pending Dues Details</h2>
+                <button class="btn-whatsapp" onclick="shareDueSummary()">WhatsApp Summary</button>
+            </div>
+            <table>
+                <thead><tr><th>Inv No</th><th>Customer Name</th><th>Contact</th><th>Vehicle No</th><th>Total Bill</th><th>Due Amount</th><th>Reminder</th></tr></thead>
+                <tbody id="dueTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBSOKAzfzDGe9eEXqSPhtStRLQNIIii-KY",
+            authDomain: "paulautomobile-f5cb5.firebaseapp.com",
+            databaseURL: "https://paulautomobile-f5cb5-default-rtdb.firebaseio.com",
+            projectId: "paulautomobile-f5cb5",
+            storageBucket: "paulautomobile-f5cb5.firebasestorage.app",
+            messagingSenderId: "66772205496",
+            appId: "1:66772205496:web:d5f94be95583be9e49594d"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        AppCore.requireAuth(["owner", "manager", "billing", "store", "viewer"]);
+        AppCore.applySettingsToNav(db);
+
+        let currentUrl = "";
+        let allSalesData = null;
+        let allInventoryData = null;
+        let allPurchaseData = null;
+
+        function numericOrNaN(value) {
+            const number = parseFloat(String(value ?? "").replace(/,/g, ""));
+            return Number.isFinite(number) ? number : NaN;
+        }
+
+        function toNumber(value) {
+            const number = numericOrNaN(value);
+            return Number.isFinite(number) ? number : 0;
+        }
+
+        function safeText(value) {
+            return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            }[char]));
+        }
+
+        function getSaleValues(item) {
+            return AppCore.getSaleValues(item);
+        }
+
+        function parseBillDate(dateText) {
+            const parts = String(dateText || "").split("/").map(part => parseInt(part, 10));
+            if (parts.length !== 3 || parts.some(part => Number.isNaN(part))) return null;
+            const year = parts[2] < 100 ? 2000 + parts[2] : parts[2];
+            return new Date(year, parts[1] - 1, parts[0]);
+        }
+
+        function getPhoneNumber(value) {
+            const digits = String(value || "").replace(/\D/g, "");
+            if (digits.length === 10) return "91" + digits;
+            if (digits.length === 12 && digits.startsWith("91")) return digits;
+            if (digits.length > 10) return "91" + digits.slice(-10);
+            return "";
+        }
+
+        function openWhatsAppMessage(phone, message) {
+            const base = phone ? `https://wa.me/${phone}` : "https://wa.me/";
+            window.open(`${base}?text=${encodeURIComponent(message)}`, "_blank");
+        }
+
+        function getInvoiceItems(item) {
+            return Array.isArray(item && item.items) ? item.items : [];
+        }
+
+        function toggleMenu(element) {
+            element.classList.toggle("active");
+        }
+
+        function logoutSystem() {
+            AppCore.logout();
+        }
+
+        function openSecurePortal(type, url) {
+            currentUrl = url;
+            const banner = document.getElementById('credBanner');
+            banner.style.display = 'flex';
+            banner.innerHTML = `
+                <span style="font-size: 14px;">🔒 ${type.toUpperCase()} Credentials Locked</span>
+                <div>
+                    <button class="btn-launch" onclick="unlockCredentials('${type}')" style="margin-right: 10px;">UNLOCK 🔑</button>
+                    <a href="${url}" target="_blank" class="btn-launch" style="background: #fff; color: #000;">OPEN SITE 🚀</a>
+                </div>
+            `;
+        }
+
+        function unlockCredentials(type) {
+            db.ref('vault/' + type).once('value', snap => {
+                const data = snap.val();
+                const banner = document.getElementById('credBanner');
+                if(data) {
+                    banner.innerHTML = `
+                        <span style="font-size: 13px;">
+                            <i class="material-icons-round" style="vertical-align:middle; font-size:18px;">vpn_key</i> 
+                            ${type.toUpperCase()} LOGIN | ID: <b style="background:#fff; color:#000; padding:2px 6px; border-radius:4px; margin:0 5px;">${data.id}</b> 
+                            PASS: <b style="background:#fff; color:#000; padding:2px 6px; border-radius:4px; margin-left:5px;">${data.pass}</b>
+                        </span>
+                        <div>
+                            <button class="btn-launch" onclick="showUpdateForm('${type}')" style="background: var(--accent); margin-right:10px;">UPDATE ✏️</button>
+                            <a href="${currentUrl}" target="_blank" class="btn-launch" style="background: #fff; color: #000;">OPEN SITE 🚀</a>
+                        </div>
+                    `;
+                } else { showUpdateForm(type); }
+            });
+        }
+
+        function showUpdateForm(type) {
+            const banner = document.getElementById('credBanner');
+            banner.innerHTML = `
+                <div class="cred-inputs" style="display:flex; align-items:center;">
+                    <span style="margin-right: 10px; font-size: 13px;">Update ${type.toUpperCase()}:</span>
+                    <input type="text" id="updID" placeholder="New User ID">
+                    <input type="text" id="updPass" placeholder="New Password">
+                </div>
+                <div>
+                    <button class="btn-launch" onclick="saveUpdatedVault('${type}')" style="background: var(--green); color: #000; margin-right: 10px;">SAVE 💾</button>
+                    <button class="btn-launch" onclick="openSecurePortal('${type}', currentUrl)" style="background: var(--red);">CANCEL</button>
+                </div>
+            `;
+        }
+
+        function saveUpdatedVault(type) {
+            if (!AppCore.requireOwner("Only owner/admin can change saved portal credentials.")) return;
+            const id = document.getElementById('updID').value;
+            const pass = document.getElementById('updPass').value;
+            if(id && pass) {
+                AppCore.write('vault/' + type, 'set', { id, pass }, { action: 'vault_update', key: type }).then(() => {
+                    alert(type.toUpperCase() + " Credentials Saved!");
+                    unlockCredentials(type);
+                });
+            } else { alert("Please fill both ID and Password!"); }
+        }
+
+        setInterval(() => { document.getElementById('liveClock').innerText = new Date().toLocaleString('en-IN', {timeStyle:'medium'}); }, 1000);
+        const formatMoney = (amount) => toNumber(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        db.ref('sales').on('value', (snapshot) => {
+            const data = snapshot.val();
+            allSalesData = data; 
+            
+            if (!data) { 
+                resetStats(); 
+                document.getElementById('historyBody').innerHTML = ""; 
+                renderBusinessIntelligence();
+                renderStockPredictions();
+                return; 
+            }
+            
+            let dT=0, mT=0, yT=0, dU=0;
+            const now = new Date(), cD=now.getDate(), cM=now.getMonth()+1, cY=now.getFullYear();
+
+            Object.keys(data).forEach((key) => {
+                let item = data[key];
+                const values = getSaleValues(item);
+                let recv = values.received;
+                let due = values.due;
+                if (due > 0.01) dU += due;
+
+                const billDate = parseBillDate(item.date);
+                if (billDate) {
+                    let d = billDate.getDate(), m = billDate.getMonth()+1, y = billDate.getFullYear();
+                    if (y === cY) { yT += recv; if (m === cM) { mT += recv; if (d === cD) dT += recv; } }
+                }
+            });
+            document.getElementById('dayRev').innerText = formatMoney(dT);
+            document.getElementById('monthRev').innerText = formatMoney(mT);
+            document.getElementById('yearRev').innerText = formatMoney(yT);
+            document.getElementById('totalDue').innerText = formatMoney(dU);
+
+            searchInvoices(); 
+            renderBusinessIntelligence();
+            renderStockPredictions();
+        });
+
+        function searchInvoices() {
+            const tbody = document.getElementById('historyBody');
+            tbody.innerHTML = "";
+            if (!allSalesData) return;
+
+            const searchTerm = document.getElementById('invSearch').value.toLowerCase();
+            let keys = Object.keys(allSalesData).sort((a,b) => (allSalesData[b].timestamp || 0) - (allSalesData[a].timestamp || 0));
+            let count = 0;
+
+            keys.forEach(key => {
+                let item = allSalesData[key];
+                let searchString = `${item.invoiceNo} ${item.customer} ${item.vehicleNo || ''}`.toLowerCase();
+                
+                if(searchTerm !== "" && !searchString.includes(searchTerm)) return;
+                if(searchTerm === "" && count >= 6) return; 
+                count++;
+
+                const values = getSaleValues(item);
+                const total = values.total;
+                const due = values.due;
+
+                let status = item.status === "cancelled"
+                    ? `<span style="color:#94a3b8; font-weight:700;">CANCELLED</span>`
+                    : (due > 0.01 ? `<span style="color:var(--red); font-weight:700;">DUE: <span class="rupee-sym">&#8377;</span> ${formatMoney(due)}</span>` : `<span style="color:var(--green); font-weight:700;">CLEARED</span>`);
+                const encodedKey = encodeURIComponent(key);
+                let actionBtn = `<button class="btn-view" onclick="viewInvoiceHistory('${encodedKey}')">View</button>`;
+                if (item.status !== "cancelled") {
+                    actionBtn += `<button class="btn-view" onclick="editInvoice('${encodedKey}')" style="margin-left:6px;background:#ffc107;">Edit</button>`;
+                    if (due > 0.01) actionBtn += `<button class="btn-whatsapp" onclick="recordLedgerPayment('${encodedKey}')">Pay</button><button class="btn-whatsapp" onclick="sendDueReminder('${encodedKey}')">WhatsApp</button>`;
+                    actionBtn += `<button class="btn-view" onclick="returnInvoice('${encodedKey}')" style="margin-left:6px;background:#7c3aed;color:#fff;">Return</button>`;
+                    actionBtn += `<button class="btn-view" onclick="cancelInvoice('${encodedKey}')" style="margin-left:6px;background:var(--red);color:#fff;">Cancel</button>`;
+                }
+
+                tbody.innerHTML += `<tr><td style="font-family: monospace;">#${safeText(item.invoiceNo || '---')}</td><td>${safeText(item.customer || 'Guest')}</td><td style="color:var(--primary); font-weight:700;"><span class="rupee-sym">&#8377;</span> ${formatMoney(total)}</td><td>${status}</td><td>${actionBtn}</td></tr>`;
+            });
+        }
+
+        function getSaleByEncodedKey(encodedKey) {
+            try {
+                const key = decodeURIComponent(encodedKey);
+                return allSalesData ? allSalesData[key] : null;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function viewInvoiceHistory(encodedKey) {
+            const item = getSaleByEncodedKey(encodedKey);
+            if (!item) return;
+            const values = getSaleValues(item);
+            alert([
+                `Invoice: #${item.invoiceNo || "N/A"}`,
+                `Type: ${item.billType || "N/A"}`,
+                `Customer: ${item.customer || "N/A"}`,
+                `Vehicle: ${item.vehicleNo || "N/A"}`,
+                `Date: ${item.date || "N/A"}`,
+                "",
+                `Total Bill: Rs. ${formatMoney(values.total)}`,
+                `Amount Paid: Rs. ${formatMoney(values.received)}`,
+                `Due Amount: Rs. ${formatMoney(values.due)}`
+            ].join("\n"));
+        }
+
+        function buildDueMessage(item) {
+            const values = getSaleValues(item);
+            return [
+                `Namaskar ${item.customer || "Customer"},`,
+                `Paul Automobile invoice #${item.invoiceNo || "N/A"} has a pending due of Rs. ${formatMoney(values.due)}.`,
+                `Vehicle: ${item.vehicleNo || "N/A"}`,
+                `Date: ${item.date || "N/A"}`,
+                `Total: Rs. ${formatMoney(values.total)} | Paid: Rs. ${formatMoney(values.received)}`,
+                `UPI: 9330005462@ucobank`,
+                `Thank you.`
+            ].join("\n");
+        }
+
+        function sendDueReminder(encodedKey) {
+            const item = getSaleByEncodedKey(encodedKey);
+            if (!item) return;
+            const phone = getPhoneNumber(item.contact);
+            if (!phone && !confirm("No phone number found in this invoice. Open WhatsApp with message draft?")) return;
+            openWhatsAppMessage(phone, buildDueMessage(item));
+        }
+
+        function editInvoice(encodedKey) {
+            if (!AppCore.requireOwner("Only owner/admin can edit saved invoice details.")) return;
+            window.location.href = `billing.html?edit=${encodedKey}`;
+        }
+
+        async function recordLedgerPayment(encodedKey) {
+            if (!AppCore.hasPermission("payments")) { alert("This login cannot record payments."); return; }
+            const key = decodeURIComponent(encodedKey);
+            const item = getSaleByEncodedKey(encodedKey);
+            if (!item) return;
+            const values = getSaleValues(item);
+            const amount = parseFloat(prompt(`Payment amount for #${item.invoiceNo || key}`, values.due.toFixed(2)));
+            if (!Number.isFinite(amount) || amount <= 0) return;
+            const mode = prompt("Payment mode: Cash / UPI / Bank Transfer / Card", "Cash") || "Cash";
+            const note = prompt("Payment note (optional)", "") || "";
+            try {
+                await AppCore.recordPayment(db, key, item, amount, mode, note);
+                alert("Payment recorded successfully.");
+            } catch (error) {
+                alert(error.message || "Payment could not be recorded.");
+            }
+        }
+
+        async function cancelInvoice(encodedKey) {
+            if (!AppCore.requireOwner("Only owner/admin can cancel invoices.")) return;
+            const key = decodeURIComponent(encodedKey);
+            const item = getSaleByEncodedKey(encodedKey);
+            if (!item) return;
+            if (!confirm(`Cancel invoice #${item.invoiceNo || key}?`)) return;
+            const reason = prompt("Cancellation reason", "") || "";
+            await AppCore.cancelInvoice(db, key, item, reason);
+            alert("Invoice cancelled.");
+        }
+
+        async function returnInvoice(encodedKey) {
+            if (!AppCore.requireOwner("Only owner/admin can record invoice returns.")) return;
+            const key = decodeURIComponent(encodedKey);
+            const item = getSaleByEncodedKey(encodedKey);
+            if (!item) return;
+            const amount = parseFloat(prompt(`Return amount for #${item.invoiceNo || key}`, "0"));
+            if (!Number.isFinite(amount) || amount <= 0) return;
+            const note = prompt("Return reason / note", "") || "";
+            try {
+                await AppCore.recordReturn(db, key, item, amount, note);
+                alert("Return recorded.");
+            } catch (error) {
+                alert(error.message || "Return could not be recorded.");
+            }
+        }
+
+        function getDueEntries() {
+            return Object.keys(allSalesData || {}).map(key => {
+                const item = allSalesData[key];
+                return { key, item, values: getSaleValues(item) };
+            }).filter(entry => entry.values.due > 0.01)
+              .sort((a, b) => (b.item.timestamp || 0) - (a.item.timestamp || 0));
+        }
+
+        function shareDueSummary() {
+            const dues = getDueEntries();
+            if (!dues.length) { alert("No pending dues to share."); return; }
+            const lines = dues.slice(0, 15).map(entry => {
+                const item = entry.item;
+                return `#${item.invoiceNo || "N/A"} | ${item.customer || "N/A"} | ${item.vehicleNo || "N/A"} | Due Rs. ${formatMoney(entry.values.due)}`;
+            });
+            openWhatsAppMessage("", `Paul Automobile Pending Due Summary\n\n${lines.join("\n")}`);
+        }
+
+        function openDueModal() {
+            if(!allSalesData) { alert("No data available!"); return; }
+            const tbody = document.getElementById('dueTableBody');
+            tbody.innerHTML = "";
+            let hasDues = false;
+
+            Object.keys(allSalesData).sort((a,b) => (allSalesData[b].timestamp || 0) - (allSalesData[a].timestamp || 0)).forEach(key => {
+                let item = allSalesData[key];
+                const values = getSaleValues(item);
+                const total = values.total;
+                const due = values.due;
+
+                if (due > 0.01) {
+                    hasDues = true;
+                    const encodedKey = encodeURIComponent(key);
+                    tbody.innerHTML += `
+                        <tr>
+                            <td style="font-family: monospace;">#${safeText(item.invoiceNo || '---')}</td>
+                            <td>${safeText(item.customer || 'N/A')}</td>
+                            <td>${safeText(item.contact || 'N/A')} ${AppCore.contactActions(item.contact, buildDueMessage(item))}</td>
+                            <td>${safeText(item.vehicleNo || 'N/A')}</td>
+                            <td><span class="rupee-sym">&#8377;</span> ${formatMoney(total)}</td>
+                            <td style="color:var(--red); font-weight:bold;"><span class="rupee-sym">&#8377;</span> ${formatMoney(due)}</td>
+                            <td><button class="btn-whatsapp" onclick="recordLedgerPayment('${encodedKey}')">Pay</button><button class="btn-whatsapp" onclick="sendDueReminder('${encodedKey}')">Send</button></td>
+                        </tr>`;
+                }
+            });
+
+            if(!hasDues) tbody.innerHTML = "<tr><td colspan='7' style='text-align:center; padding: 20px;'>No pending dues! Excellent recovery.</td></tr>";
+            document.getElementById('dueModal').style.display = 'block';
+        }
+
+        function resetStats() { document.querySelectorAll('#dayRev, #monthRev, #yearRev, #totalDue').forEach(el => el.innerText = "0.00"); }
+        async function clearAllSales() {
+            if (!AppCore.requireOwner("Only owner/admin can purge the sales ledger.")) return;
+            const snap = await db.ref('vault/master_purge/pass').once('value');
+            const masterPass = snap.val() || "HACK";
+            if (prompt("Master Password to Purge?") === masterPass) {
+                await AppCore.write('sales', 'remove', null, { action: 'sales_ledger_purge' });
+                await AppCore.audit("SALES_LEDGER_PURGED", {});
+                alert("Sales ledger purged.");
+            }
+        }
+
+        function topEntry(map, fallbackName) {
+            const rows = Object.keys(map).map(name => ({ name, value: map[name] })).sort((a, b) => b.value - a.value);
+            return rows[0] || { name: fallbackName, value: 0 };
+        }
+
+        function buildSalesVelocity() {
+            const velocity = {};
+            const now = new Date();
+            Object.values(allSalesData || {}).forEach(sale => {
+                const saleDate = parseBillDate(sale.date) || new Date(sale.timestamp || Date.now());
+                getInvoiceItems(sale).forEach(line => {
+                    if ((line.itemType || line.type) !== "Part") return;
+                    const rawName = line.itemName || line.name || "";
+                    const partKey = rawName.trim().toLowerCase();
+                    if (!partKey) return;
+                    if (!velocity[partKey]) velocity[partKey] = { qty: 0, firstDate: saleDate, lastDate: saleDate };
+                    velocity[partKey].qty += toNumber(line.qty);
+                    if (saleDate < velocity[partKey].firstDate) velocity[partKey].firstDate = saleDate;
+                    if (saleDate > velocity[partKey].lastDate) velocity[partKey].lastDate = saleDate;
+                });
+            });
+
+            Object.keys(velocity).forEach(key => {
+                const item = velocity[key];
+                item.days = Math.max(1, Math.ceil((now - item.firstDate) / 86400000));
+                item.daily = item.qty / item.days;
+            });
+
+            return velocity;
+        }
+
+        function getStockPredictions() {
+            const inventory = Object.values(allInventoryData || {});
+            const velocity = buildSalesVelocity();
+
+            return inventory.map(item => {
+                const qty = toNumber(item.qty);
+                const name = String(item.name || "Unknown Part");
+                const partNo = String(item.partNo || "");
+                const byName = velocity[name.trim().toLowerCase()];
+                const byPartNo = velocity[partNo.trim().toLowerCase()];
+                const movement = byName || byPartNo || null;
+                const daily = movement ? movement.daily : 0;
+                const daysLeft = daily > 0 ? Math.floor(qty / daily) : (qty < AppCore.LOW_STOCK_THRESHOLD ? 0 : 9999);
+                let severity = 0;
+                let label = "";
+
+                if (qty < AppCore.LOW_STOCK_THRESHOLD) { severity = 4; label = "Critical"; }
+                else if (daysLeft <= 7) { severity = 3; label = `${daysLeft} days left`; }
+                else if (daysLeft <= 30) { severity = 2; label = `${daysLeft} days left`; }
+                else if (qty < AppCore.LOW_STOCK_THRESHOLD) { severity = 1; label = "Low stock"; }
+
+                if (!severity) return null;
+
+                const reorderQty = Math.max(2, Math.ceil((daily || 0.25) * 21 - qty));
+                return { item, qty, daily, daysLeft, label, severity, reorderQty };
+            }).filter(Boolean).sort((a, b) => b.severity - a.severity || a.daysLeft - b.daysLeft).slice(0, 10);
+        }
+
+        function renderStockPredictions() {
+            const list = document.getElementById("stockPredictionList");
+            const summary = document.getElementById("predictionSummary");
+            if (!list || !summary) return;
+
+            const predictions = getStockPredictions();
+            summary.innerText = predictions.length ? `${predictions.length} Risk Items` : "Healthy";
+
+            if (!predictions.length) {
+                list.innerHTML = `<div class="recommendation-item">Inventory risk is clear based on current stock and recorded sales lines.</div>`;
+                return;
+            }
+
+            list.innerHTML = predictions.map(entry => {
+                const item = entry.item;
+                const movement = entry.daily > 0 ? `${entry.daily.toFixed(2)} pc/day` : "No sales velocity";
+                return `
+                    <div class="risk-item">
+                        <div>
+                            <strong>${safeText(item.name || "Unknown Part")} <span style="color:#94a3b8; font-weight:600;">${safeText(item.partNo || "")}</span></strong>
+                            <span>Stock ${entry.qty} pc | ${movement} | Recommended order ${entry.reorderQty} pc</span>
+                        </div>
+                        <div class="risk-pill">${safeText(entry.label)}</div>
+                    </div>`;
+            }).join("");
+        }
+
+        function renderBusinessIntelligence() {
+            const grid = document.getElementById("aiReportGrid");
+            const recommendationsBox = document.getElementById("aiRecommendations");
+            if (!grid || !recommendationsBox) return;
+
+            const sales = Object.values(allSalesData || {});
+            const inventory = Object.values(allInventoryData || {});
+            const purchases = Object.values(allPurchaseData || {});
+            const now = new Date();
+            const customerTotals = {};
+            const typeTotals = {};
+            let billed = 0, collected = 0, due = 0, monthCollected = 0, monthBilled = 0, oldDueCount = 0;
+
+            sales.forEach(item => {
+                const values = getSaleValues(item);
+                billed += values.total;
+                collected += values.received;
+                due += values.due;
+
+                const customer = item.customer || "Guest";
+                customerTotals[customer] = (customerTotals[customer] || 0) + values.total;
+
+                const billType = item.billType || "Invoice";
+                typeTotals[billType] = (typeTotals[billType] || 0) + values.total;
+
+                const billDate = parseBillDate(item.date);
+                if (billDate && billDate.getMonth() === now.getMonth() && billDate.getFullYear() === now.getFullYear()) {
+                    monthCollected += values.received;
+                    monthBilled += values.total;
+                }
+                if (values.due > 0.01 && billDate && ((now - billDate) / 86400000) > 30) oldDueCount++;
+            });
+
+            const collectionRate = billed ? Math.round((collected / billed) * 100) : 0;
+            const dueRate = billed ? Math.round((due / billed) * 100) : 0;
+            const topCustomer = topEntry(customerTotals, "No customer yet");
+            const topType = topEntry(typeTotals, "No invoice yet");
+            const riskItems = getStockPredictions();
+            const stockValue = inventory.reduce((sum, item) => sum + (toNumber(item.qty) * toNumber(item.price)), 0);
+            const lowStockCount = inventory.filter(item => toNumber(item.qty) < AppCore.LOW_STOCK_THRESHOLD).length;
+            const purchaseCost = purchases.reduce((sum, item) => sum + toNumber(item.totalCost), 0);
+            const grossEstimate = collected - purchaseCost;
+
+            grid.innerHTML = `
+                <div class="ai-card">
+                    <h4>Collection Health</h4>
+                    <p>${collectionRate}%</p>
+                    <small>Collected Rs. ${formatMoney(collected)} from Rs. ${formatMoney(billed)} billed.</small>
+                </div>
+                <div class="ai-card">
+                    <h4>This Month</h4>
+                    <p>Rs. ${formatMoney(monthCollected)}</p>
+                    <small>Month billing Rs. ${formatMoney(monthBilled)} with current live ledger data.</small>
+                </div>
+                <div class="ai-card">
+                    <h4>Due Pressure</h4>
+                    <p>${dueRate}%</p>
+                    <small>Pending due Rs. ${formatMoney(due)} across ${getDueEntries().length} invoice(s).</small>
+                </div>
+                <div class="ai-card">
+                    <h4>Top Customer</h4>
+                    <p style="font-size:18px;">${safeText(topCustomer.name)}</p>
+                    <small>Business value Rs. ${formatMoney(topCustomer.value)}.</small>
+                </div>
+                <div class="ai-card">
+                    <h4>Invoice Mix</h4>
+                    <p style="font-size:18px;">${safeText(topType.name)}</p>
+                    <small>Highest category value Rs. ${formatMoney(topType.value)}.</small>
+                </div>
+                <div class="ai-card">
+                    <h4>Inventory Risk</h4>
+                    <p>${riskItems.length}</p>
+                    <small>${lowStockCount} item(s) below 3 pc. Stock value Rs. ${formatMoney(stockValue)}.</small>
+                </div>
+                <div class="ai-card">
+                    <h4>Gross Estimate</h4>
+                    <p style="font-size:18px;">Rs. ${formatMoney(grossEstimate)}</p>
+                    <small>Collected minus recorded purchase cost Rs. ${formatMoney(purchaseCost)}.</small>
+                </div>
+                <div class="ai-card">
+                    <h4>Due Aging</h4>
+                    <p>${oldDueCount}</p>
+                    <small>Invoice(s) older than 30 days still have balance due.</small>
+                </div>`;
+
+            const recommendations = [];
+            if (dueRate >= 25) recommendations.push(`Recovery focus: dues are ${dueRate}% of billing. Send WhatsApp reminders from the due panel today.`);
+            if (riskItems.length) recommendations.push(`Purchase focus: ${riskItems[0].item.name || "one part"} is the highest stock risk. Order about ${riskItems[0].reorderQty} pc.`);
+            if (oldDueCount) recommendations.push(`Recovery focus: ${oldDueCount} due invoice(s) are older than 30 days. Prioritize calls before new credit.`);
+            if (grossEstimate < 0 && purchases.length) recommendations.push("Profit focus: recorded purchase cost is ahead of collection. Review unpaid dues and selling price.");
+            if (monthCollected < monthBilled * 0.75 && monthBilled > 0) recommendations.push("Cash focus: monthly collection is behind billing. Prioritize partial payments before new credit.");
+            if (!sales.length) recommendations.push("Add invoices to unlock stronger reports and stock prediction.");
+            if (!inventory.length) recommendations.push("Add inventory items to activate low-stock prediction.");
+            if (!recommendations.length) recommendations.push("Business health looks balanced. Keep recording invoice items for sharper prediction.");
+
+            recommendationsBox.innerHTML = recommendations.map(text => `<div class="recommendation-item">${safeText(text)}</div>`).join("");
+        }
+
+        db.ref('inventory').on('value', (snapshot) => {
+            const data = snapshot.val();
+            allInventoryData = data;
+            const list = document.getElementById('alertList');
+            const panel = document.getElementById('stockAlertPanel');
+            list.innerHTML = "";
+            let lowCount = 0;
+            if (data) {
+                Object.values(data).forEach(item => {
+                    let q = parseInt(item.qty) || 0;
+                    if (q < AppCore.LOW_STOCK_THRESHOLD) {
+                        lowCount++;
+                        list.innerHTML += `<div class="alert-item"><span>${safeText(item.name)} (${safeText(item.partNo || 'N/A')})</span><b style="color:var(--red);">Stock: ${q} PC</b></div>`;
+                    }
+                });
+            }
+            panel.style.display = lowCount > 0 ? "block" : "none";
+            renderBusinessIntelligence();
+            renderStockPredictions();
+        });
+
+        db.ref('purchases').on('value', (snapshot) => {
+            allPurchaseData = snapshot.val();
+            renderBusinessIntelligence();
+        });
+    </script>
+</body>
+</html>
